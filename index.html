@@ -1,0 +1,3428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão Inteligente de Atendimentos - TopSapp (v24 Individual)</title>
+  <!-- Bibliotecas CDN para Excel Estilizado, Pós-processamento OOXML (Listas/Validações) e Gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #0085ca;
+      --primary-hover: #006da6;
+      --sidebar-blue: #009bf0;
+      --sidebar-blue-dark: #007ec4;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warning: #d97706;
+      --warning-hover: #b45309;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 10px;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #334155;
+      --border-light: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --sidebar-blue: #0284c7;
+      --sidebar-blue-dark: #0369a1;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.2s, color 0.2s; }
+
+    /* Header Superior */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #009bf0, #1f4e78);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; letter-spacing: -0.5px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; color: var(--text); }
+    .brand p { font-size: 12px; color: var(--text-muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .storage-pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot-green { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+
+    /* Navegação por Abas */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 22px 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--primary); background: var(--surface-alt); }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--primary);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+
+    .container { max-width: 1560px; margin: 0 auto; padding: 16px 22px 40px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Botões */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      color: #fff;
+      background: var(--primary);
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-primary { background: #0085ca; }
+    .btn-success { background: #16a34a; }
+    .btn-warning { background: #eab308; color: #1e293b; }
+    .btn-danger { background: #dc2626; }
+    .btn-purple { background: #7c3aed; }
+    .btn-dark { background: #334155; }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+
+    /* Barra Ações Rápidas */
+    .quick-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .quick-left, .quick-right { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .quick-label { font-size: 12px; font-weight: 800; color: var(--primary); letter-spacing: 0.4px; margin-right: 4px; }
+    .sel-badge {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Formulário Lançamentos */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+    }
+    .col-12 { grid-column: span 12; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+    .col-2 { grid-column: span 2; }
+
+    @media (max-width: 1024px) {
+      .col-6, .col-4, .col-3, .col-2 { grid-column: span 6; }
+    }
+    @media (max-width: 640px) {
+      .col-6, .col-4, .col-3, .col-2 { grid-column: span 12; }
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 5px; position: relative; }
+    .field-group label { font-size: 12px; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+    .req { color: #dc2626; }
+
+    input[type="text"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 133, 202, 0.15);
+    }
+    input.input-invalid {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+    }
+    input.input-valid {
+      border-color: #16a34a !important;
+    }
+    select:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-alt); }
+    textarea { resize: vertical; min-height: 76px; }
+
+    .field-hint {
+      font-size: 11px;
+      margin-top: 2px;
+      display: none;
+    }
+    .field-hint.error {
+      display: block;
+      color: #dc2626;
+      font-weight: 600;
+    }
+    .field-hint.ok {
+      display: block;
+      color: #16a34a;
+      font-weight: 600;
+    }
+
+    /* Input com botão limpar dentro */
+    .combo-input-wrap { position: relative; display: flex; align-items: center; }
+    .combo-clear-btn {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 5px;
+      display: none;
+    }
+    .combo-clear-btn:hover { color: #dc2626; }
+
+    /* Controle de Horário */
+    .time-control { display: flex; align-items: stretch; gap: 4px; }
+    .time-spinners { display: flex; flex-direction: column; gap: 2px; }
+    .spin-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 4px;
+      font-size: 9px;
+      padding: 1px 6px;
+      cursor: pointer;
+      line-height: 1.1;
+    }
+    .spin-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .duration-display {
+      background: rgba(0, 155, 240, 0.08);
+      border: 1px solid rgba(0, 155, 240, 0.35);
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #006da6;
+      display: flex;
+      align-items: center;
+      height: 36px;
+    }
+    body.dark .duration-display { color: #38bdf8; }
+
+    /* Combobox Pesquisável (Cliente e Serviço) */
+    .combo-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: 7px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+      z-index: 45;
+      display: none;
+      margin-top: 3px;
+    }
+    .combo-dropdown.open { display: block; }
+    .combo-item {
+      padding: 8px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .combo-item:hover, .combo-item.highlighted { background: var(--primary); color: #fff; }
+    .combo-empty-alert {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #dc2626;
+      background: rgba(220, 38, 38, 0.06);
+      font-weight: 600;
+    }
+
+    .form-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+    .form-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .form-toggles { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+    /* Tabelas */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      background: #e8f1fa;
+      color: #0f3d68;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    body.dark thead th { background: #1e293b; color: #93c5fd; }
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: rgba(0, 155, 240, 0.06); }
+    tbody tr.selected-row { background: rgba(0, 133, 202, 0.12); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-sim { background: #dcfce7; color: #166534; }
+    .badge-nao { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #e0f2fe; color: #075985; }
+    .time-cell { font-weight: 700; color: #00509e; font-family: monospace; font-size: 13px; }
+    body.dark .time-cell { color: #38bdf8; }
+
+    /* Dashboard Layout com Barra Lateral Azul */
+    .dash-layout {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1150px) {
+      .dash-layout { grid-template-columns: 1fr; }
+    }
+
+    .dash-summary-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .banner-metrics { display: flex; flex-wrap: wrap; gap: 20px; }
+    .b-metric span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+    .b-metric strong { font-size: 18px; color: var(--primary); font-weight: 800; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .chart-box h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+    .chart-canvas-wrap { position: relative; height: 245px; width: 100%; }
+
+    /* Barra Lateral Azul (Meu Desempenho) */
+    .blue-sidebar {
+      background: linear-gradient(180deg, #009bf0 0%, #0077b8 100%);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(0, 125, 196, 0.28);
+      position: sticky;
+      top: 76px;
+    }
+    .blue-sidebar h2 {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .sb-group { margin-bottom: 10px; }
+    .sb-group label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; opacity: 0.92; }
+    .sb-group input, .sb-group select {
+      background: rgba(255, 255, 255, 0.95);
+      color: #0f172a;
+      border: none;
+      padding: 6px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .sb-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sb-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 12px; }
+    .sb-pill {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 4px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sb-pill:hover { background: rgba(255, 255, 255, 0.32); }
+
+    .kpi-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+    .kpi-card.full { grid-column: span 2; background: rgba(255, 255, 255, 0.24); }
+    .kpi-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; opacity: 0.92; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 2px; line-height: 1.15; }
+    .kpi-sub { font-size: 10.5px; opacity: 0.9; margin-top: 2px; }
+
+    /* Configurações */
+    .lists-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .list-editor-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--surface-alt);
+    }
+    .list-editor-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
+    .list-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 165px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+    }
+    .list-tag {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .list-tag button {
+      border: none;
+      background: transparent;
+      color: #dc2626;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .list-add-row { display: flex; gap: 5px; }
+
+    /* Gerenciador de Clientes nas Configurações */
+    .client-manager-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .client-add-form {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      min-width: 280px;
+    }
+    .client-search-box {
+      width: 280px;
+      max-width: 100%;
+    }
+    .clients-list-container {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 6px;
+    }
+    .client-item-row {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .client-item-row:hover {
+      border-color: var(--primary);
+    }
+    .client-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Modais */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 640px;
+      padding: 18px 20px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.22s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">TS</div>
+      <div>
+        <h1>Gestão Inteligente de Atendimentos — TopSapp (v24 Individual)</h1>
+        <p>Persistência Local no Navegador • Clientes Pré-Definidos Validados • Exportação Fiel .XLSX</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="storage-pill" id="storageStatusBadge">
+        <span class="dot-green"></span>
+        <span id="storageCountsText">Fila: 0 | Dashboard: 0</span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="toggleTheme()">🌓 Tema</button>
+      <button class="btn btn-outline btn-sm" onclick="exportFullBackupJson()">💾 Backup JSON</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('inputRestoreJson').click()">📂 Restaurar JSON</button>
+      <input type="file" id="inputRestoreJson" accept=".json" style="display:none" onchange="importFullBackupJson(event)" />
+    </div>
+  </header>
+
+  <!-- ABAS -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tabLancamentos" onclick="switchTab('tabLancamentos', this)">📝 Lançamentos</button>
+    <button class="tab-btn" data-tab="tabDashboard" onclick="switchTab('tabDashboard', this)">📊 Meu Dashboard</button>
+    <button class="tab-btn" data-tab="tabConfig" onclick="switchTab('tabConfig', this)">⚙️ Configurações & Planilha</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== ABA 1: LANÇAMENTOS ==================== -->
+    <section id="tabLancamentos" class="tab-panel active">
+
+      <!-- Barra Ações Rápidas -->
+      <div class="quick-bar">
+        <div class="quick-left">
+          <span class="quick-label">AÇÕES RÁPIDAS</span>
+          <span class="sel-badge" id="selectedCountBadge">0 selecionado(s)</span>
+          <button class="btn btn-warning btn-sm" id="btnQuickEdit" disabled onclick="editSelectedRecord()">✏ Editar</button>
+          <button class="btn btn-danger btn-sm" id="btnQuickDelete" disabled onclick="deleteSelectedRecords()">🗑 Excluir</button>
+          <button class="btn btn-primary btn-sm" id="btnQuickSendDash" onclick="sendSelectedToDashboard()">🚀 Lançar no Dashboard</button>
+          <button class="btn btn-warning btn-sm" style="background:#ea580c;color:#fff;" onclick="document.getElementById('inputImportXlsx').click()">↥ Importar (.xlsx)</button>
+          <input type="file" id="inputImportXlsx" accept=".xlsx,.xls" style="display:none" onchange="handleImportXlsx(event)" />
+          <button class="btn btn-success btn-sm" onclick="exportXlsxFlow('queue')">↧ Exportar (.xlsx)</button>
+          <button class="btn btn-primary btn-sm" onclick="openQuickSummaryModal()">📋 Resumo</button>
+          <button class="btn btn-dark btn-sm" onclick="clearLaunchQueue()">🗑 Limpar Fila</button>
+        </div>
+        <div class="quick-right">
+          <button class="btn btn-outline btn-sm" onclick="selectAllVisible(true)">Selecionar todos</button>
+          <button class="btn btn-outline btn-sm" onclick="selectAllVisible(false)">Limpar seleção</button>
+        </div>
+      </div>
+
+      <!-- Formulário Detalhes do Atendimento -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="formCardTitle">📋 Detalhes do Atendimento</div>
+          <span style="font-size:12px;color:var(--text-muted);">Campos com <span class="req">*</span> são obrigatórios • Somente clientes cadastrados são aceitos</span>
+        </div>
+
+        <form id="attendanceForm" onsubmit="handleSaveAttendance(event)">
+          <div class="form-grid">
+            <div class="field-group col-6">
+              <label for="fCliente">
+                <span>Cliente (Cadastrado) <span class="req">*</span></span>
+                <a href="javascript:void(0)" onclick="switchTab('tabConfig')" style="font-size:11px;color:var(--primary);text-decoration:none;font-weight:600;">+ Cadastrar/Gerenciar</a>
+              </label>
+              <div class="combo-input-wrap">
+                <input type="text" id="fCliente" placeholder="Digite o ID ou nome do cliente cadastrado (ex: 191 NETVALE)..." required autocomplete="off"
+                       style="padding-right:28px;"
+                       onfocus="openClientCombo()"
+                       oninput="onClientInputChanged()"
+                       onblur="validateClientInputOnBlur()"
+                       onkeydown="handleClientKeydown(event)" />
+                <button type="button" class="combo-clear-btn" id="btnClearCliente" title="Limpar cliente" onclick="clearClientSelection()">×</button>
+              </div>
+              <div id="clientComboList" class="combo-dropdown"></div>
+              <div id="clientValidationHint" class="field-hint"></div>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fAnalista">Analista</label>
+              <input type="text" id="fAnalista" list="datalistAnalistas" placeholder="Nome do analista" />
+              <datalist id="datalistAnalistas"></datalist>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fData">Data do lançamento <span class="req">*</span></label>
+              <input type="date" id="fData" required />
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fIniciado">Iniciado (HH:MM:SS) <span class="req">*</span></label>
+              <div class="time-control">
+                <input type="text" id="fIniciado" placeholder="08:30:00" maxlength="8" required oninput="maskTimeInput(this); updateCalculatedDuration();" />
+                <div class="time-spinners">
+                  <button type="button" class="spin-btn" title="+1 minuto" onclick="adjustTimeMinutes('fIniciado', 1)">▲</button>
+                  <button type="button" class="spin-btn" title="-1 minuto" onclick="adjustTimeMinutes('fIniciado', -1)">▼</button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" title="Hora atual" onclick="setNowTime('fIniciado')">Agora</button>
+              </div>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fFinalizado">Finalizado (HH:MM:SS) <span class="req">*</span></label>
+              <div class="time-control">
+                <input type="text" id="fFinalizado" placeholder="09:15:00" maxlength="8" required oninput="maskTimeInput(this); updateCalculatedDuration();" />
+                <div class="time-spinners">
+                  <button type="button" class="spin-btn" title="+1 minuto" onclick="adjustTimeMinutes('fFinalizado', 1)">▲</button>
+                  <button type="button" class="spin-btn" title="-1 minuto" onclick="adjustTimeMinutes('fFinalizado', -1)">▼</button>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" title="Hora atual" onclick="setNowTime('fFinalizado')">Agora</button>
+              </div>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fServico">Serviço <span class="req">*</span></label>
+              <input type="text" id="fServico" placeholder="Pesquisar serviço..." required autocomplete="off"
+                     onfocus="openServiceCombo()" oninput="filterServiceCombo()" onkeydown="handleServiceKeydown(event)" />
+              <div id="serviceComboList" class="combo-dropdown"></div>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fForma">Forma de Atend.</label>
+              <select id="fForma"></select>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fContato">Contato</label>
+              <select id="fContato"></select>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fResolvido">Resolvido <span class="req">*</span></label>
+              <select id="fResolvido" required onchange="handleResolvidoChange()"></select>
+            </div>
+
+            <div class="field-group col-3">
+              <label for="fPendente">Pendente com</label>
+              <select id="fPendente" disabled></select>
+            </div>
+
+            <div class="field-group col-3">
+              <label>Tempo Total Calculado</label>
+              <div class="duration-display" id="fTempoTotal">00:00:00</div>
+            </div>
+
+            <div class="field-group col-12">
+              <label for="fDescricao">Descrição <span class="req">*</span></label>
+              <textarea id="fDescricao" placeholder="Descreva a solicitação, análise realizada e solução aplicada..." required></textarea>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <div class="form-buttons">
+              <button type="submit" class="btn btn-primary" id="btnSubmitForm">➕ Adicionar Atendimento</button>
+              <button type="button" class="btn btn-outline" id="btnCancelEdit" style="display:none;" onclick="cancelFormEdit()">✖ Cancelar Edição</button>
+              <button type="button" class="btn btn-dark" onclick="clearFormFields(true)">🧹 Limpar Campos</button>
+              <button type="button" class="btn btn-purple" onclick="openImportConversationModal()">💬 Importar conversa</button>
+            </div>
+
+            <div class="form-toggles">
+              <label class="check-label" title="Grava direto no histórico permanente do Dashboard e limpa a tela de lançamentos imediatamente">
+                <input type="checkbox" id="chkDirectToDashboard" checked />
+                🚀 Lançar direto no Dashboard (limpar tela após salvar)
+              </label>
+              <label class="check-label" title="Mantém Cliente, Analista, Data, Serviço, Forma e Contato após adicionar">
+                <input type="checkbox" id="chkMultiEntry" />
+                Lançamento múltiplo (manter campos comuns)
+              </label>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tabela Fila de Lançamentos -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="card-title">📑 Atendimentos na Fila de Lançamento</span>
+            <span class="badge badge-info" id="queueCountBadge">0 registros</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="queueSearchInput" placeholder="🔍 Buscar na fila..." style="width:230px;" oninput="renderQueueTable()" />
+            <button class="btn btn-primary btn-sm" onclick="sendAllQueueToDashboard()">🚀 Lançar Todos no Dashboard e Limpar Tela</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34px;"><input type="checkbox" id="chkMasterQueue" onchange="selectAllVisible(this.checked)" /></th>
+                <th>DATA</th>
+                <th>CLIENTE</th>
+                <th>ANALISTA</th>
+                <th>INICIADO</th>
+                <th>FINALIZADO</th>
+                <th>TEMPO TOTAL</th>
+                <th>SERVIÇO</th>
+                <th>FORMA</th>
+                <th>RESOLVIDO</th>
+                <th>PENDENTE</th>
+                <th style="text-align:center;">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody id="queueTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: MEU DASHBOARD ==================== -->
+    <section id="tabDashboard" class="tab-panel">
+      <div class="dash-layout">
+
+        <!-- Coluna Principal de Gráficos e Tabelas -->
+        <div>
+          <!-- Banner Resumo Individual -->
+          <div class="dash-summary-banner">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--text-muted);">MONITORAMENTO INDIVIDUAL DE ATENDIMENTOS</div>
+              <div style="font-size:17px;font-weight:800;color:var(--text);" id="dashAnalystHeading">Analista: Rodrigo Marinho</div>
+              <div style="font-size:12px;color:var(--text-muted);" id="dashPeriodLabel">Exibindo todos os registros armazenados</div>
+            </div>
+            <div class="banner-metrics">
+              <div class="b-metric">
+                <span>Tempo Total</span>
+                <strong id="dashTotalDuration">00:00:00</strong>
+              </div>
+              <div class="b-metric">
+                <span>Tempo Médio / Atend.</span>
+                <strong id="dashAvgDuration">00:00:00</strong>
+              </div>
+              <div class="b-metric">
+                <span>Taxa de Resolução</span>
+                <strong id="dashResolutionRate">0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grade de 5 Gráficos -->
+          <div class="charts-grid">
+            <div class="chart-box col-6">
+              <h3>🏢 Top Clientes — Mais Atendimentos</h3>
+              <div class="chart-canvas-wrap"><canvas id="chartTopClientes"></canvas></div>
+            </div>
+
+            <div class="chart-box col-6">
+              <h3>📈 Evolução Diária de Atendimentos</h3>
+              <div class="chart-canvas-wrap"><canvas id="chartPorDia"></canvas></div>
+            </div>
+
+            <div class="chart-box col-4">
+              <h3>🛠️ Serviços e Módulos</h3>
+              <div class="chart-canvas-wrap"><canvas id="chartServicos"></canvas></div>
+            </div>
+
+            <div class="chart-box col-4">
+              <h3>🎧 Forma de Atendimento (Pizza/Rosca)</h3>
+              <div class="chart-canvas-wrap"><canvas id="chartFormasPizza"></canvas></div>
+            </div>
+
+            <div class="chart-box col-4">
+              <h3>✅ Status & Pendências (Pizza/Rosca)</h3>
+              <div class="chart-canvas-wrap"><canvas id="chartStatusPizza"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Tabela 1: Resumo Diário de Produtividade -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📅 Resumo Diário de Produtividade (Clique em um dia para filtrar)</div>
+              <span style="font-size:12px;color:var(--text-muted);">Todos os dias ficam memorizados no navegador</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>DATA</th>
+                    <th>TOTAL ATEND.</th>
+                    <th>RESOLVIDOS</th>
+                    <th>PENDENTES</th>
+                    <th>% RESOLUÇÃO</th>
+                    <th>TEMPO TOTAL</th>
+                    <th>TEMPO MÉDIO</th>
+                  </tr>
+                </thead>
+                <tbody id="dashDailyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tabela 2: Meus Atendimentos Pendentes -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⏳ Meus Atendimentos Pendentes no Período</div>
+              <span class="badge badge-nao" id="dashPendingCountBadge">0 pendentes</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>DATA</th>
+                    <th>CLIENTE</th>
+                    <th>SERVIÇO</th>
+                    <th>PENDENTE COM</th>
+                    <th>DESCRIÇÃO</th>
+                    <th style="text-align:center;">AÇÕES</th>
+                  </tr>
+                </thead>
+                <tbody id="dashPendingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra Lateral Azul Direita (Meu Desempenho) -->
+        <aside class="blue-sidebar">
+          <h2>📊 MEU DESEMPENHO</h2>
+
+          <div class="sb-dates">
+            <div class="sb-group">
+              <label for="dashDateStart">Data Início</label>
+              <input type="date" id="dashDateStart" onchange="renderDashboard()" />
+            </div>
+            <div class="sb-group">
+              <label for="dashDateEnd">Data Fim</label>
+              <input type="date" id="dashDateEnd" onchange="renderDashboard()" />
+            </div>
+          </div>
+
+          <div class="sb-pills">
+            <button type="button" class="sb-pill" onclick="setDashPreset('today')">Hoje</button>
+            <button type="button" class="sb-pill" onclick="setDashPreset('7d')">7 Dias</button>
+            <button type="button" class="sb-pill" onclick="setDashPreset('month')">Mês Atual</button>
+            <button type="button" class="sb-pill" onclick="setDashPreset('all')">Todos</button>
+          </div>
+
+          <div class="sb-group">
+            <label for="dashFilterForma">Forma de Atendimento</label>
+            <select id="dashFilterForma" onchange="renderDashboard()"></select>
+          </div>
+
+          <div class="sb-group">
+            <label for="dashFilterContato">Tipo de Contato</label>
+            <select id="dashFilterContato" onchange="renderDashboard()"></select>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button type="button" class="btn btn-success btn-sm" style="flex:1;justify-content:center;" onclick="exportXlsxFlow('dashboard')">↧ Exportar Período (.xlsx)</button>
+          </div>
+
+          <!-- 6 Cards KPI -->
+          <div class="kpi-stack">
+            <div class="kpi-card full">
+              <div class="kpi-title">Geral (Atendimentos)</div>
+              <div class="kpi-val" id="kpiGeral">0</div>
+              <div class="kpi-sub" id="kpiGeralSub">No período selecionado</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Resolvidos</div>
+              <div class="kpi-val" id="kpiResolvidos">0</div>
+              <div class="kpi-sub" id="kpiResolvidosPct">0%</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Não Resolvidos</div>
+              <div class="kpi-val" id="kpiNaoResolvidos">0</div>
+              <div class="kpi-sub" id="kpiNaoResolvidosPct">0%</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Ligações</div>
+              <div class="kpi-val" id="kpiLigacoes">0</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Chamados</div>
+              <div class="kpi-val" id="kpiChamados">0</div>
+            </div>
+
+            <div class="kpi-card full">
+              <div class="kpi-title">TopChannel</div>
+              <div class="kpi-val" id="kpiTopChannel">0</div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.25);display:flex;flex-direction:column;gap:6px;">
+            <button type="button" class="sb-pill" style="padding:7px;" onclick="document.getElementById('inputImportDashXlsx').click()">↥ Importar Planilha para o Dashboard</button>
+            <input type="file" id="inputImportDashXlsx" accept=".xlsx,.xls" style="display:none" onchange="handleImportXlsxToDashboard(event)" />
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: CONFIGURAÇÕES & PLANILHA ==================== -->
+    <section id="tabConfig" class="tab-panel">
+
+      <!-- Card 1: Cadastro e Remoção de Clientes Pré-Definidos -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="card-title">🏢 Cadastro de Clientes Pré-Definidos (Lista Restrita)</span>
+            <span class="badge badge-info" id="clientsTotalCountBadge">0 clientes</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('inputImportClientsTxt').click()">📄 Importar Clientes (.txt)</button>
+            <input type="file" id="inputImportClientsTxt" accept=".txt" style="display:none" onchange="importClientsFromTxt(event)" />
+            <button class="btn btn-warning btn-sm" onclick="restoreDefaultClientsOnly()">↺ Restaurar Lista Padrão (252 Clientes)</button>
+          </div>
+        </div>
+
+        <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">
+          Apenas os clientes listados abaixo poderão ser selecionados no formulário de lançamentos. Use o campo de cadastro para adicionar novos provedores/clientes ou clique no botão <strong>×</strong> para remover.
+        </p>
+
+        <div class="client-manager-toolbar">
+          <div class="client-add-form">
+            <input type="text" id="newClientInput" placeholder="Ex: 1450 NOVO PROVEDOR LTDA" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewClient();}" />
+            <button type="button" class="btn btn-primary" onclick="addNewClient()">➕ Cadastrar Cliente</button>
+          </div>
+          <div class="client-search-box">
+            <input type="text" id="cfgClientSearchInput" placeholder="🔍 Filtrar clientes cadastrados..." oninput="renderClientsManager()" />
+          </div>
+        </div>
+
+        <div class="clients-list-container" id="clientsManagerContainer"></div>
+      </div>
+
+      <!-- Card 2: Personalização Geral da Planilha Excel e Outras Listas -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚙️ Personalização Geral e Modelo da Planilha Excel (.xlsx)</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-success btn-sm" onclick="downloadBlankTemplateXlsx()">📥 Baixar Planilha Modelo em Branco (.xlsx)</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('inputExtractLists').click()">📤 Importar Listas de Outra Planilha</button>
+            <input type="file" id="inputExtractLists" accept=".xlsx,.xls" style="display:none" onchange="extractListsFromXlsx(event)" />
+            <button class="btn btn-danger btn-sm" onclick="resetDefaultConfig()">↺ Restaurar Padrão Completo TopSapp</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="field-group col-4">
+            <label for="cfgDefaultAnalyst">Analista Padrão (Novo Lançamento)</label>
+            <input type="text" id="cfgDefaultAnalyst" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-4">
+            <label for="cfgFileNamePattern">Padrão de Nome do Arquivo Exportado</label>
+            <input type="text" id="cfgFileNamePattern" placeholder="{Analista}-{DD.MM.AAAA}.xlsx" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-4">
+            <label for="cfgValidationMode">Modo de Validação nas Listas Suspensas do Excel</label>
+            <select id="cfgValidationMode" onchange="saveConfigFromInputs()">
+              <option value="free">Lista suspensa + Permitir digitação livre (Padrão do modelo)</option>
+              <option value="warning">Lista suspensa + Aviso informativo ao digitar fora da lista</option>
+              <option value="stop">Lista suspensa + Bloqueio estrito (somente opções da lista)</option>
+            </select>
+          </div>
+
+          <div class="field-group col-2">
+            <label for="cfgHeaderBg">Fundo Cabeçalho</label>
+            <input type="color" id="cfgHeaderBg" style="height:36px;padding:2px;" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-2">
+            <label for="cfgHeaderFg">Fonte Cabeçalho</label>
+            <input type="color" id="cfgHeaderFg" style="height:36px;padding:2px;" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-2">
+            <label for="cfgTotalColor">Cor Tempo Total</label>
+            <input type="color" id="cfgTotalColor" style="height:36px;padding:2px;" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-2">
+            <label for="cfgFontName">Fonte da Planilha</label>
+            <select id="cfgFontName" onchange="saveConfigFromInputs()">
+              <option value="Calibri">Calibri (Padrão)</option>
+              <option value="Arial">Arial</option>
+              <option value="Segoe UI">Segoe UI</option>
+            </select>
+          </div>
+
+          <div class="field-group col-2">
+            <label for="cfgHeaderHeight">Altura Cabeçalho (pt)</label>
+            <input type="number" id="cfgHeaderHeight" min="15" max="60" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-2">
+            <label for="cfgRowHeight">Altura Linhas (pt)</label>
+            <input type="number" id="cfgRowHeight" min="12" max="80" onchange="saveConfigFromInputs()" />
+          </div>
+
+          <div class="field-group col-12" style="flex-direction:row;flex-wrap:wrap;gap:20px;margin-top:4px;">
+            <label class="check-label">
+              <input type="checkbox" id="cfgZebra" onchange="saveConfigFromInputs()" />
+              Aplicar linhas zebradas suaves
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="cfgWrapDesc" onchange="saveConfigFromInputs()" />
+              Quebra automática de texto na Descrição
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="cfgIncludeSummary" onchange="saveConfigFromInputs()" />
+              Incluir aba extra "Resumo" além de "Atendimentos" e "Listas" (oculta)
+            </label>
+          </div>
+        </div>
+
+        <!-- Editor das 6 Listas Pré-Definidas -->
+        <div class="card-header" style="margin-top:10px;">
+          <div class="card-title">📑 Demais Listas Suspensas Pré-Definidas (Aba Oculta "Listas" no Excel)</div>
+          <span style="font-size:12px;color:var(--text-muted);">Sincronizadas automaticamente com o formulário e com as validações nativas do .xlsx</span>
+        </div>
+
+        <div class="lists-grid" id="listsEditorContainer"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL: IMPORTAR CONVERSA -->
+  <div class="modal-backdrop" id="modalImportConv">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💬 Importar Conversa / Texto do Atendimento</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modalImportConv')">✖</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">
+        Cole abaixo o texto ou histórico do atendimento. O sistema tentará identificar automaticamente o cliente cadastrado, horários e descrição.
+      </p>
+      <textarea id="txtRawConversation" style="min-height:170px;" placeholder="Cole aqui a conversa ou resumo..."></textarea>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modalImportConv')">Cancelar</button>
+        <button class="btn btn-purple" onclick="processConversationText()">✨ Preencher Formulário</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESUMO RÁPIDO -->
+  <div class="modal-backdrop" id="modalQuickSummary">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📋 Resumo Formatado dos Atendimentos</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modalQuickSummary')">✖</button>
+      </div>
+      <textarea id="txtQuickSummary" style="min-height:220px;font-family:monospace;font-size:12px;" readonly></textarea>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modalQuickSummary')">Fechar</button>
+        <button class="btn btn-primary" onclick="copyQuickSummary()">📋 Copiar Resumo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    // ==================== CONSTANTES E ESTADO GLOBAL ====================
+    const STORAGE_KEYS = {
+      QUEUE: 'topsApp_launchQueue_v24',
+      HISTORY: 'topsApp_dashboardHistory_v24',
+      CONFIG: 'topsApp_config_v24',
+      THEME: 'topsApp_theme_v24'
+    };
+
+    const DEFAULT_CLIENTS = [
+      "1334 22.292.329 EDVALDO FISCHER GONCALVES",
+      "1432 62.317.934 WILLIAM JOSE DOS ANJOS",
+      "1133 A&G INFORNET LTDA",
+      "968 A.S. EMPREENDIMENTOS E FOMENTO MERCANTIL LTDA",
+      "616 AA TELECOM PROVEDOR LIMITADA",
+      "1212 ADEMIR SULZENCO & CIA LTDA",
+      "1 ADENILSON APARECIDO FIRMINO DA ROCHA",
+      "178 AGS COMUNICAÇÃO E TECNOLOGIA LTDA ME",
+      "906 AJ OLIVEIRA COMUNICACOES LTDA",
+      "1165 ALESSANDRO DA SILVA TECNOLOGIA DA INFORMACAO",
+      "992 ALEXSANDRO MORAIS CARNEIRO ME",
+      "690 ALTANET SERVICES E TELECOM LTDA",
+      "295 ANDERSON MARCOS COELHO & CIA LTDA",
+      "338 ANTONIA GABRIELLA CAVALCANTE BRITO",
+      "7 ARANET COMUNICAÇÃO LTDA",
+      "901 ASJ PROVEDOR DE INTERNET LTDA",
+      "1039 ATIVA TELECOM SERVICOS DE COMUNICACOES LTDA-ME",
+      "80 BAZILEU TOLENTINO FILHO",
+      "843 BCNET COMERCIO DE EQUIPAMENTOS DE INFORMATICA EIRELI ME",
+      "1100 BOA TELECOMUNICAÇÕES LTDA",
+      "728 BORBA E ANDRADE LTDA - ME",
+      "310 BRASCOM SOLUCOES E TECNOLOGIA LTDA ME",
+      "1333 BRAVACOM PROVEDOR DE INTERNET LTDA",
+      "764 BRUMANET LTDA - EPP",
+      "518 BRUNO LUIZ DE MOURA - ME",
+      "30 BYTE SERVICOS INTELIGENTE DE INTERNET LTDA",
+      "1311 C M DE OLIVEIRA FERREIRA LTDA",
+      "1214 C. A. TELECOM 1240 LTDA",
+      "544 CABO X PROVEDOR DE INTERNET LTDA",
+      "1238 CASTELLO COMERCIO DE INFORMATICA EIRELI",
+      "953 CDJ SILVA TELECOMUNICACOES",
+      "802 CENTERNET TELECOM LTDA",
+      "645 CIDADE ONLINE LTDA",
+      "1425 CITY CONNECT LTDA",
+      "1058 CLAUDIONOR CERQUEIRA ME",
+      "721 CLEITON E CLEBER LTDA",
+      "643 CLICK.COM TELECOMUNICAÇÕES LTDA-ME",
+      "253 COL PROVEDOR DE INTERNET LTDA",
+      "1209 CONECT EVOLUCAO E TECNOLOGIA LTDA",
+      "479 CYBER TELECOM LTDA",
+      "1207 DANILO EUSTAQUIO BERNARDES ME",
+      "1105 DELTAPAR COMERCIO E SERVICOS TECNOLOGICOS LTDA",
+      "1317 DIEGO APARECIDO DA ROCHA",
+      "1244 DIEGO JOSE MAUSSON ME",
+      "582 DIGITUS NET INTERNET LTDA ME",
+      "1118 DOBLER NET TELECOMUNICACOES LTDA",
+      "393 DTEL TELECOM LTDA",
+      "1256 DX2 TECNOLOGIA E TELECOMUNICACAO LTDA",
+      "948 E C SATURNINO DE LIMA",
+      "1215 E P DE ARAUJO LTDA",
+      "1318 E. G. MADALENA",
+      "1383 EDMARCIO ALVES DE OLIVEIRA",
+      "1197 ELIS CRISTINA BORGES CARDOSO",
+      "1331 EMERSON PALMEIRA FIGUEIREDO-ME",
+      "542 EVANGELISTA COMUNICACOES LTDA - ME",
+      "75 EVERTON MOTA ME",
+      "498 F A ROCHA COMERCIO - ME",
+      "551 F P TELECOMUNICAÇÕES LTDA",
+      "126 FENIX INTERNET COMUNICACOES LTDA",
+      "1360 FIBRA PLAY TELECOMUNICAÇAO IMPORTAÇAO E EXPORTAÇAO LTDA 2",
+      "1097 FORT TELECOM EIRELI",
+      "700 FRANCISCO DE ASSIS BARBOSA DE BRITO GOMES",
+      "630 FRANCISCO DE ASSIS SIQUEIRA - ME",
+      "938 G3 TELECOM LTDA",
+      "904 GERACAO REAL BANDA LARGA - EIRELI - ME",
+      "438 GIVANILDO JOSE DA SILVA",
+      "935 GLOBALFIBER TELECOM LTDA",
+      "1420 GLOBALMT SOLUÇÕES DE INTERNET LTDA",
+      "390 GLOBO INFORMATICA LTDA",
+      "668 GLOBOTECH TELECOM LTDA ME",
+      "89 GMAX NET TELECOM LTDA",
+      "902 GOONET TELECOMUNICAÇÕES LTDA - ME",
+      "1081 GOVISTA TELECOMUNICACAO IMPORTACAO E EXPORTACAO LTDA",
+      "1110 GRAVATA NET LTDA",
+      "485 GRUPO CONECTA TELECOM SCM LTDA",
+      "1276 GUSTAVO HENRIQUE MITTMANN VOIGT",
+      "1117 H & A SERVICOS DE TELECOMUNICACOES LTDA",
+      "538 HALLEY TELECOM COMÉRCIO & SERVIÇO LTDA ME",
+      "977 HOUSENET VALE TELECOM LTDA",
+      "793 I9 PROVEDOR DE INTERNET EIRELI - ME",
+      "1282 IJ SAT INTERNET LTDA ME",
+      "999 INDNET TELECOMUNICACOES LTDA - ME",
+      "574 INFORMATICA.COM LTDA - ME",
+      "103 INFORTECLINE - COM. TELECOMUNICACAO, IMPORTACAO E EXPORTACAO LTDA",
+      "1187 INFOSYBER 14 COMERCIO E SERVIÇO DE INFORMATICA LTDA",
+      "220 INNET PONTO COM LTDA",
+      "1279 INOVACOM TECNOLOGIA LTDA",
+      "1368 INOVAR TELECOM LTDA",
+      "181 INTERHNET PROVEDOR DE INFORMÁTICA LTDA",
+      "1120 INTERMICRO LTDA",
+      "1168 INTERNET QUALITY LTDA",
+      "482 ISO TESTE",
+      "787 ITANEL PROVEDORES DE INFORMATICA LTDA",
+      "474 ITN TELECOMUNICACOES LTDA",
+      "1405 ITN TELECOMUNICACOES LTDA - BACKUP",
+      "1361 J D F DA COSTA LTDA",
+      "715 J LOURENCO DE LIMA INFORMATICA - ME",
+      "1259 J Z TELECOM LTDA",
+      "1032 JAICOS TELECOM LTDA",
+      "252 JATIMNET TELECOM LTDA",
+      "334 JC SERVIÇOS DE INTERNET LTDA",
+      "1235 JM NET PROVEDOR DE INTERNET LTDA",
+      "861 JORGE MORGADO -ME",
+      "144 JOSE JESUS DA CRUZ INTERNET",
+      "670 JP TELECOM",
+      "423 JUCINEI DA SILVA NAGLIAT - ME",
+      "1286 KLEBER LUCIO CORDEIRO DE LIRA ME",
+      "591 L DE MOURA BORBA QUEIROZ LTDA 2",
+      "413 L E M TELECOMUNICACOES LTDA - ME",
+      "526 L N DA S AZEVEDO LTDA",
+      "353 L&A CARVALHO COMERCIO DE INFORMATICA E PAPELARIA LTDA",
+      "1072 LAN INTERNET E SOLUCOES LTDA ME",
+      "1007 LENILSON PATRIOTA DE SOUSA JUNIOR EIRELI EPP",
+      "572 LINK SISTEMA DE TELECOMUNICACOES E INFORMATICA LTDA - ME",
+      "1321 LINNCE PROVEDOR LTDA",
+      "737 LINNET PROVEDOR DE INTERNET LTDA",
+      "554 LOCALLINK TELECOMUNICAÇÕES LTDA - ME",
+      "481 LOGINNET PROVEDORES LTDA - ME",
+      "1037 LPJ TELECOM E SERVICOS DIGITAIS LTDA",
+      "1374 M J VENTURA LTDA",
+      "621 M L PIRES SILVEIRA",
+      "782 M. DE BRITO COMUNICAÇÕES - ME",
+      "515 MACEDO & CASTRO INFORMÁTICA LTDA",
+      "1272 MACIEL & CARVALHO LTDA",
+      "1184 MAGNOS A. BOTH E CIA LTDA",
+      "204 MANGNET TELECOMUNICACOES LTDA",
+      "548 MARBRIELE.COM INTERNET PROVIDER LTDA",
+      "486 MARCIO GUSTAVO PLACIDO DE ANDRADE SILVA - ME",
+      "1090 MARKTEC TELECOMUNICACOES LTDA",
+      "298 MARTINS.NET SERVIÇOS DE TELECOMUNICAÇÕES LTDA",
+      "1416 MAXCABO TELECOMUNICAÇÕES LTDA",
+      "647 MAYARA L MARTINS",
+      "449 MEGANET TELECOMUNICACOES E INTERNET LTDA",
+      "768 MG TELECOMUNICACOES LTDA",
+      "1049 MHM SERVICES TELECOM E INFORMATICA LTDA",
+      "941 MICROSOL COMERCIO E REPARACAO DE EQUIPAMENTOS ELETRONICOS LTDA - ME",
+      "1150 MINAS NET TELECOM LTDA",
+      "949 MINGO NET COMUNICAÇÃO ME LTDA",
+      "1015 MONICA ADRIANA MELO FRANCA INFORMATICA EIRELI ME",
+      "1245 MR JOMAR SERVIÇOS DE INTERNET LTDA",
+      "785 MULTI TELECOM E COMERCIO DE INFORMATICA EIRELI-ME",
+      "589 MULTIPONTOS TELECOM NUPORANGA LTDA",
+      "852 MUNDO VIRTUAL DESENVOLVIMENTO EM COMUNICACOES LTDA",
+      "1134 MURILO SEIDEL BARZAGUI",
+      "1336 N W INFORMATICA LTDA",
+      "1439 NATVERK INTELIGÊNCIA EM REDES LTDA",
+      "401 NAVEGADOR INTERNET LTDA - ME",
+      "845 NET BAIO PROVEDOR DE INTERNET LTDA",
+      "1101 NET WORK FIBER COMERCIO E SERVICOS DE COMUNICACAO LTDA ME",
+      "1348 NETCOM TELECOM LTDA",
+      "510 NETFLESH TELECOMUNICACOES E COMERCIO DE PRODUTOS DE INFORMATICA LTDA",
+      "1109 NETINFOR TELECOMUNICAÇÕES LTDA",
+      "154 NETLIDER TELECOMUNICACOES LTDA ME",
+      "669 NETSINI TELECOM LTDA",
+      "191 NETVALE LTDA",
+      "832 NETWORK DIGITAL LTDA - ME",
+      "1242 NOVANET NORDESTE SERVICOS E COMERCIO LTDA",
+      "1365 NP SOLUCOES EM TI LTDA",
+      "1234 NUPNET TELECOM EIRELI",
+      "1253 OK NET PROVEDOR INTERNET LTDA",
+      "1200 OMEGA TECH INTERNET LTDA",
+      "966 ON TELECOM LTDA",
+      "136 ONN MULTIMIDIA LTDA",
+      "985 ORBIX TELECOM LTDA",
+      "944 P C L COMERCIO E SERVICOS DE TELECOMUNICACOES LTDA",
+      "576 PATRICIA DA CONCEIÇÃO SANTOS SILVA - ME",
+      "677 PATRICIA DO COUTO FERREIRA - AEROREDE MULTI LTDA",
+      "387 PAULO JUNIOR DO NASCIMENTO ME",
+      "683 PCSUPRI INFORMATICA LTDA",
+      "480 PEDRO ADRIANO SOUTO MAIOR VELOSO ME",
+      "280 PEPO FIBRA - COM. E SERVICOS DE TELECOMUNICACOES LTDA",
+      "1382 PERNAMBUCO TELECOMUNICACOES LTDA",
+      "1257 PERTEC RIO SERVIÇOS DE INTERNET LTDA",
+      "512 PG.NET PROVEDOR SERVICOS LTDA",
+      "499 PGI SERVIÇOS DE TELECOMUNICAÇÕES LTDA - ME",
+      "539 POINT TELECOMUNICAÇÕES LTDA ME",
+      "1210 PONTENET TELEINFORMATICA LTDA",
+      "781 PORTAL LINK INTERCOMUNICACAO E INFORMATICA LTDA",
+      "176 PORTALMAIL INFORMATICA LTDA",
+      "1009 PRIME SERVICOS DE COMUNICACAO LTDA",
+      "779 PROVEDOR MTEC LTDA",
+      "558 PROVEDOR NEWNET SERVICOS DE TELECOMUNICACOES LTDA",
+      "1232 PROVERLINK TELECOM LTDA",
+      "1020 QST TELECOM LTDA ME",
+      "1387 R N FONSECA LTDA",
+      "228 R. PIETSCH & CIA LTDA",
+      "196 RAPIDEXNET LTDA",
+      "258 RB NETONE LTDA",
+      "306 REDE TUPINIQUIM DE COMUNICACAO LTDA",
+      "964 REDE W10 - PROVEDOR DE INTERNET LTDA - ME",
+      "197 RIANN MARTINS DE OLIVEIRA",
+      "1191 S M DE MATOS ME",
+      "1255 S R LIMA EIRELI",
+      "1288 S. V. DE OLIVEIRA & CIA LTDA 2",
+      "675 S. V. DE OLIVEIRA - ME",
+      "1250 S.S DE AZEVEDO - SERVIÇOS DE INTERNET",
+      "1324 SAULO SANTOS ROCHA",
+      "68 SHALOMNET TELECOM LTDA",
+      "967 SIMPLE SERVICES TECNOLOGIA LTDA - ME",
+      "407 SKYNEW ASSISTENCIA TECNICA EM INFORMATICA LTDA - EPP",
+      "1328 SOARES & LINS TELECOMUNICACOES LTDA",
+      "1229 SOARES & SILVA TELECOMUNICACOES LTDA",
+      "770 SOFT HOUSE SOLUCOES EM INFORMATICA LTDA - ME",
+      "1177 SOLON E ALUIZIO ARAUJO TELECOMUNICACOES LTDA",
+      "888 SOLON ARAUJO TELECOMUNICACOES EIRELI ME",
+      "1372 SONIA MARIA SOUZA MELO LTDA",
+      "1202 SOUZA & SILVA TELECOMUNICACOES LTDA",
+      "609 SP TELECOMUNICACOES LTDA",
+      "755 SPECTRUMNET TECNOLOGIA INTEGRADA LTDA - ME",
+      "452 SS SERVICOS DIGITAIS LTDA",
+      "809 STARNET PROVEDOR DE INTERNET LTDA",
+      "607 STEEL WEB PROVEDORES DE ACESSO LTDA",
+      "151 SUNWAY INTERNET PERUIBE LTDA",
+      "1223 SUPERNET TELECOMUNICAÇÕES E INFORMÁTICA LTDA-ME",
+      "1203 TANGENT TELECOMUNICACOES LTDA",
+      "655 TECH ZONE PROVEDOR DE INTERNET LTDA",
+      "979 TELEXTRA TELECOMUNICACOES LTDA",
+      "978 TELLYNK TECNOLOGIA E SERVIÇOS EIRELI - EPP",
+      "1149 THIAGO & VITORIA INFORMATICA LTDA",
+      "1226 THJ TELECOMUNICAÇÕES ME LTDA",
+      "1398 THUNDER INTERNET LTDA",
+      "1356 TINAS TELECOMUNICACOES, INFORMATICA E INTERNET LTDA",
+      "1198 TINAS TELECOMUNICAÇÕES INFORMATICA E INTERNET LTDA ME",
+      "282 TINASNET SERVICOS E ACESSOS A INTERNET LTDA",
+      "345 TORRE AZUL PUBLICIDADE LTDA - ME 2",
+      "1320 TV CABO SÃO PAULO EIRELI",
+      "1240 TWR TELECOMUNICAÇÕES",
+      "42 TWSPEED SINOP",
+      "1179 V B DOS SANTOS SERVICOS DE TELECOMUNICACOES LTDA",
+      "618 VALDIR ROBERTO CORREIA DOS SANTO",
+      "1193 VCG GIRARDI INFORMATICA LTDA",
+      "1280 VIA BRASIL NETWORK EIRELLI",
+      "1434 VINICIUS HEBERT DE MORAES GUIMARAES LTDA",
+      "687 VIP SERVICOS DE TELECOMUNICACOES LTDA - ME",
+      "1140 VOE SOLUCOES EM FIBRA LTDA",
+      "1219 VOICENET TELECOMUNICACOES LTDA",
+      "1408 VRTELECOM SERVIÇOS LTDA",
+      "1169 WALDERVAN ROBERMAR OLIVEIRA SILVA 02281522598",
+      "1263 WEBFIBRA TELECOMUNICAÇÕES EIRELI",
+      "946 WFNET INTERNET LTDA",
+      "100 WNET SOLUTION LTDA ME",
+      "248 WNETSISTEM COMÉRCIO E SERVIÇOS DE INFORMÁTICA LTDA",
+      "456 WORDCONECT SERVICOS DE COMUNICACAO MULTIMIDIA LTDA",
+      "1151 WSP NORTE SERVICOS DE TELECOMUNICACOES LTDA",
+      "1174 YNET PROVEDOR DE ACESSO LTDA",
+      "217 YUNE NET TELECOMUNICACOES LTDA",
+      "118 ZANELLA NETWORKS LTDA",
+      "1441 DANILO EMANUEL SOARES PEREIRA DA SILVA",
+      "1437 E P DE SA LEONEL SERVIÇOS DE COMUNICAÇÃO ME",
+      "1440 ELIEL LEANDRO DA SILVA LTDA",
+      "1438 LINHA VERDENET LTDA",
+      "1411 MELINK PROVEDOR DE INTERNET PRODUTOS E SERVICOS LTDA"
+];
+
+    const DEFAULT_LISTS = {
+      clientes: [...DEFAULT_CLIENTS],
+      analistas: [
+        'Débora Kauany', 'Elcio Barros', 'Erica Chaves', 'Geovani Vargas',
+        'Jhonatan Rocha', 'Luis Guilherme', 'Rodrigo Marinho', 'Victor Gabriel'
+      ],
+      servicos: [
+        'API', 'App Central do Assinante', 'Atualização de cadastro', 'Backup Descriptografado',
+        'Central do Assinante Web', 'Concentradores', 'Contra-Senha', 'Implantação de sistema',
+        'Integração backup', 'Integração bancária', 'Integração de Telefonia', 'Integração Streaming',
+        'Intervenção', 'Lua Painel', 'Migração de Servidor Linux', 'OLT', 'Rede Neutra',
+        'Servidores Linux', 'TopAcs', 'Topchannel', 'TopCobrança', 'TopCrm', 'Topmaps',
+        'TopNotificações', 'TopSapp App', 'Topsapp Desktop', 'Topsapp Web', 'Topvoz',
+        'Topwifi', 'Treinamento'
+      ],
+      formas: ['Chamado', 'Ligação telefônica', 'TopChannel'],
+      contatos: ['Tentativa de contato', 'Atendimento'],
+      resolvido: ['Sim', 'Não'],
+      pendentes: ['Com cliente', 'Com suporte']
+    };
+
+    const DEFAULT_CONFIG = {
+      defaultAnalyst: 'Rodrigo Marinho',
+      fileNamePattern: '{Analista}-{DD.MM.AAAA}.xlsx',
+      validationMode: 'free',
+      headerBg: '#1F4E78',
+      headerFg: '#FFFFFF',
+      totalColor: '#00509E',
+      fontName: 'Calibri',
+      headerHeight: 25,
+      rowHeight: 15,
+      zebra: false,
+      wrapDesc: false,
+      includeSummary: false,
+      colWidths: [38, 22, 15, 15, 15, 30, 22, 20, 15, 18, 85, 20],
+      lists: JSON.parse(JSON.stringify(DEFAULT_LISTS))
+    };
+
+    let appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    let launchQueue = [];
+    let dashboardHistory = [];
+    let selectedQueueIds = new Set();
+    let editingContext = null; // { source: 'queue' | 'dashboard', id: string }
+    let charts = {};
+
+    // ==================== INICIALIZAÇÃO ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromLocalStorage();
+      applySavedTheme();
+      populateConfigInputs();
+      renderClientsManager();
+      renderListsEditor();
+      populateFormSelects();
+      resetFormDefaults();
+      setDashPreset('all');
+      renderQueueTable();
+      renderDashboard();
+      updateStorageBadge();
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#fServico') && !e.target.closest('#serviceComboList')) {
+          document.getElementById('serviceComboList').classList.remove('open');
+        }
+        if (!e.target.closest('#fCliente') && !e.target.closest('#clientComboList') && !e.target.closest('#btnClearCliente')) {
+          document.getElementById('clientComboList').classList.remove('open');
+        }
+      });
+    });
+
+    function loadFromLocalStorage() {
+      try {
+        const rawCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        if (rawCfg) {
+          const parsed = JSON.parse(rawCfg);
+          const mergedLists = {
+            ...JSON.parse(JSON.stringify(DEFAULT_LISTS)),
+            ...(parsed.lists || {})
+          };
+          // Garantir que se a lista de clientes não existia no armazenamento anterior, receba os 252 padrão
+          if (!parsed.lists || !Array.isArray(parsed.lists.clientes)) {
+            mergedLists.clientes = [...DEFAULT_CLIENTS];
+          }
+          appConfig = {
+            ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+            ...parsed,
+            lists: mergedLists
+          };
+          saveConfigToStorage();
+        }
+      } catch (e) { console.error('Erro ao ler config:', e); }
+
+      try {
+        const rawQ = localStorage.getItem(STORAGE_KEYS.QUEUE);
+        launchQueue = rawQ ? JSON.parse(rawQ) : [];
+      } catch (e) { launchQueue = []; }
+
+      try {
+        const rawH = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        dashboardHistory = rawH ? JSON.parse(rawH) : [];
+      } catch (e) { dashboardHistory = []; }
+    }
+
+    function saveQueueToStorage() {
+      localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(launchQueue));
+      updateStorageBadge();
+    }
+
+    function saveHistoryToStorage() {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(dashboardHistory));
+      updateStorageBadge();
+    }
+
+    function saveConfigToStorage() {
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appConfig));
+    }
+
+    function updateStorageBadge() {
+      document.getElementById('storageCountsText').textContent =
+        `Fila: ${launchQueue.length} | Dashboard: ${dashboardHistory.length} | Clientes: ${(appConfig.lists.clientes || []).length}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 3400);
+    }
+
+    // ==================== TEMA & NAVEGAÇÃO ====================
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, document.body.classList.contains('dark') ? 'dark' : 'light');
+      if (document.getElementById('tabDashboard').classList.contains('active')) renderDashboard();
+    }
+
+    function applySavedTheme() {
+      if (localStorage.getItem(STORAGE_KEYS.THEME) === 'dark') {
+        document.body.classList.add('dark');
+      }
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (btnEl) {
+        btnEl.classList.add('active');
+      } else {
+        const targetBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+        if (targetBtn) targetBtn.classList.add('active');
+      }
+      if (tabId === 'tabDashboard') {
+        populateDashboardFilterSelects();
+        renderDashboard();
+      } else if (tabId === 'tabConfig') {
+        renderClientsManager();
+      }
+    }
+
+    // ==================== UTILITÁRIOS DE DATA E TEMPO ====================
+    function getTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatIsoToBr(iso) {
+      if (!iso) return '';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function parseBrToIso(str) {
+      if (!str) return getTodayIso();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      return getTodayIso();
+    }
+
+    function timeToSeconds(hms) {
+      if (!hms) return null;
+      const parts = String(hms).trim().split(':').map(Number);
+      if (parts.length < 2 || parts.some(isNaN)) return null;
+      const h = parts[0] || 0;
+      const m = parts[1] || 0;
+      const s = parts[2] || 0;
+      return h * 3600 + m * 60 + s;
+    }
+
+    function secondsToTime(totalSec) {
+      const sec = Math.max(0, Math.round(totalSec || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function calcDurationSeconds(ini, fim) {
+      const s1 = timeToSeconds(ini);
+      const s2 = timeToSeconds(fim);
+      if (s1 === null || s2 === null) return 0;
+      let diff = s2 - s1;
+      if (diff < 0) diff += 86400;
+      return diff;
+    }
+
+    function maskTimeInput(input) {
+      let digits = input.value.replace(/\D/g, '').slice(0, 6);
+      let out = '';
+      if (digits.length > 0) out += digits.slice(0, 2);
+      if (digits.length > 2) out += ':' + digits.slice(2, 4);
+      if (digits.length > 4) out += ':' + digits.slice(4, 6);
+      input.value = out;
+    }
+
+    function normalizeTimeFull(val) {
+      const parts = String(val || '').replace(/[^\d:]/g, '').split(':');
+      const h = String(Math.min(23, parseInt(parts[0] || '0', 10) || 0)).padStart(2, '0');
+      const m = String(Math.min(59, parseInt(parts[1] || '0', 10) || 0)).padStart(2, '0');
+      const s = String(Math.min(59, parseInt(parts[2] || '0', 10) || 0)).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function adjustTimeMinutes(fieldId, deltaMin) {
+      const el = document.getElementById(fieldId);
+      let sec = timeToSeconds(el.value);
+      if (sec === null) {
+        const now = new Date();
+        sec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      }
+      sec = (sec + deltaMin * 60 + 86400) % 86400;
+      el.value = secondsToTime(sec);
+      updateCalculatedDuration();
+    }
+
+    function setNowTime(fieldId) {
+      const now = new Date();
+      document.getElementById(fieldId).value =
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      updateCalculatedDuration();
+    }
+
+    function updateCalculatedDuration() {
+      const ini = document.getElementById('fIniciado').value;
+      const fim = document.getElementById('fFinalizado').value;
+      const sec = calcDurationSeconds(ini, fim);
+      document.getElementById('fTempoTotal').textContent = secondsToTime(sec);
+    }
+
+    function generateId() {
+      return 'att_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    // ==================== COMBOBOX ESTRITO DE CLIENTES PRÉ-DEFINIDOS ====================
+    let clientComboIdx = -1;
+
+    function findRegisteredClient(rawText) {
+      const clean = String(rawText || '').trim().toLowerCase();
+      if (!clean) return null;
+      const list = appConfig.lists.clientes || [];
+      return list.find(c => c.trim().toLowerCase() === clean) || null;
+    }
+
+    function openClientCombo() {
+      filterClientCombo();
+      document.getElementById('clientComboList').classList.add('open');
+    }
+
+    function onClientInputChanged() {
+      const inp = document.getElementById('fCliente');
+      const val = inp.value;
+      document.getElementById('btnClearCliente').style.display = val ? 'block' : 'none';
+
+      const exact = findRegisteredClient(val);
+      const hint = document.getElementById('clientValidationHint');
+      if (exact) {
+        inp.classList.remove('input-invalid');
+        inp.classList.add('input-valid');
+        hint.className = 'field-hint ok';
+        hint.textContent = '✔ Cliente cadastrado válido';
+      } else {
+        inp.classList.remove('input-valid');
+        hint.className = 'field-hint';
+        hint.textContent = '';
+      }
+      filterClientCombo();
+    }
+
+    function filterClientCombo() {
+      const term = document.getElementById('fCliente').value.trim().toLowerCase();
+      const box = document.getElementById('clientComboList');
+      const list = appConfig.lists.clientes || [];
+      const matches = term
+        ? list.filter(c => c.toLowerCase().includes(term))
+        : list;
+
+      clientComboIdx = -1;
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="combo-empty-alert">⚠️ Nenhum cliente cadastrado encontrado com "${escapeHtml(document.getElementById('fCliente').value)}". Cadastre-o primeiro na aba Configurações.</div>`;
+      } else {
+        const slice = matches.slice(0, 80);
+        const moreNote = matches.length > 80
+          ? `<div style="padding:6px 12px;font-size:11px;color:var(--text-muted);background:var(--surface-alt);">Mostrando 80 de ${matches.length} clientes. Digite o ID ou nome para refinar...</div>`
+          : '';
+        box.innerHTML = slice.map((c, idx) =>
+          `<div class="combo-item" data-idx="${idx}" onmousedown="selectClientOption('${escapeAttr(c)}')">${escapeHtml(c)}</div>`
+        ).join('') + moreNote;
+      }
+      box.classList.add('open');
+    }
+
+    function selectClientOption(val) {
+      const inp = document.getElementById('fCliente');
+      inp.value = val;
+      inp.classList.remove('input-invalid');
+      inp.classList.add('input-valid');
+      document.getElementById('btnClearCliente').style.display = 'block';
+      const hint = document.getElementById('clientValidationHint');
+      hint.className = 'field-hint ok';
+      hint.textContent = '✔ Cliente cadastrado válido';
+      document.getElementById('clientComboList').classList.remove('open');
+    }
+
+    function clearClientSelection() {
+      const inp = document.getElementById('fCliente');
+      inp.value = '';
+      inp.classList.remove('input-invalid', 'input-valid');
+      document.getElementById('btnClearCliente').style.display = 'none';
+      const hint = document.getElementById('clientValidationHint');
+      hint.className = 'field-hint';
+      hint.textContent = '';
+      inp.focus();
+      openClientCombo();
+    }
+
+    function validateClientInputOnBlur() {
+      setTimeout(() => {
+        const inp = document.getElementById('fCliente');
+        const val = inp.value.trim();
+        const hint = document.getElementById('clientValidationHint');
+        if (!val) {
+          inp.classList.remove('input-invalid', 'input-valid');
+          hint.className = 'field-hint';
+          hint.textContent = '';
+          return;
+        }
+        const exact = findRegisteredClient(val);
+        if (exact) {
+          inp.value = exact;
+          inp.classList.remove('input-invalid');
+          inp.classList.add('input-valid');
+          hint.className = 'field-hint ok';
+          hint.textContent = '✔ Cliente cadastrado válido';
+        } else {
+          inp.classList.remove('input-valid');
+          inp.classList.add('input-invalid');
+          hint.className = 'field-hint error';
+          hint.textContent = '✖ Cliente não cadastrado! Selecione um item da lista ou cadastre na aba Configurações.';
+        }
+      }, 150);
+    }
+
+    function handleClientKeydown(e) {
+      const box = document.getElementById('clientComboList');
+      const items = box.querySelectorAll('.combo-item');
+      if (!box.classList.contains('open') || items.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        clientComboIdx = (clientComboIdx + 1) % items.length;
+        items.forEach((el, i) => el.classList.toggle('highlighted', i === clientComboIdx));
+        items[clientComboIdx].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        clientComboIdx = (clientComboIdx - 1 + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle('highlighted', i === clientComboIdx));
+        items[clientComboIdx].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        if (clientComboIdx >= 0) {
+          e.preventDefault();
+          items[clientComboIdx].dispatchEvent(new MouseEvent('mousedown'));
+        } else if (items.length === 1 && !findRegisteredClient(document.getElementById('fCliente').value)) {
+          e.preventDefault();
+          items[0].dispatchEvent(new MouseEvent('mousedown'));
+        }
+      } else if (e.key === 'Escape') {
+        box.classList.remove('open');
+      }
+    }
+
+    // ==================== FORMULÁRIO DE ATENDIMENTOS ====================
+    function populateFormSelects() {
+      const dlAnalistas = document.getElementById('datalistAnalistas');
+      dlAnalistas.innerHTML = appConfig.lists.analistas.map(a => `<option value="${escapeHtml(a)}">`).join('');
+
+      const selForma = document.getElementById('fForma');
+      selForma.innerHTML = `<option value="">Selecione...</option>` +
+        appConfig.lists.formas.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+
+      const selContato = document.getElementById('fContato');
+      selContato.innerHTML = appConfig.lists.contatos.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (appConfig.lists.contatos.includes('Atendimento')) selContato.value = 'Atendimento';
+
+      const selRes = document.getElementById('fResolvido');
+      selRes.innerHTML = `<option value="">Selecione...</option>` +
+        appConfig.lists.resolvido.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+
+      const selPend = document.getElementById('fPendente');
+      selPend.innerHTML = `<option value="">—</option>` +
+        appConfig.lists.pendentes.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+    }
+
+    function resetFormDefaults() {
+      document.getElementById('fAnalista').value = appConfig.defaultAnalyst || 'Rodrigo Marinho';
+      if (!document.getElementById('fData').value) {
+        document.getElementById('fData').value = getTodayIso();
+      }
+      if (appConfig.lists.contatos.includes('Atendimento')) {
+        document.getElementById('fContato').value = 'Atendimento';
+      }
+      handleResolvidoChange();
+      updateCalculatedDuration();
+    }
+
+    function handleResolvidoChange() {
+      const res = document.getElementById('fResolvido').value;
+      const selPend = document.getElementById('fPendente');
+      if (res === 'Não') {
+        selPend.disabled = false;
+        if (!selPend.value && appConfig.lists.pendentes.length > 0) {
+          selPend.value = appConfig.lists.pendentes[0];
+        }
+      } else {
+        selPend.value = '';
+        selPend.disabled = true;
+      }
+    }
+
+    // Combobox Pesquisável de Serviços
+    let comboHighlightIdx = -1;
+    function openServiceCombo() {
+      filterServiceCombo();
+      document.getElementById('serviceComboList').classList.add('open');
+    }
+
+    function filterServiceCombo() {
+      const term = document.getElementById('fServico').value.trim().toLowerCase();
+      const box = document.getElementById('serviceComboList');
+      const matches = appConfig.lists.servicos.filter(s => s.toLowerCase().includes(term));
+      comboHighlightIdx = -1;
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="combo-item" style="color:var(--text-muted);font-style:italic;">Usar "${escapeHtml(document.getElementById('fServico').value)}"</div>`;
+      } else {
+        box.innerHTML = matches.map((s, idx) =>
+          `<div class="combo-item" data-idx="${idx}" onmousedown="selectServiceOption('${escapeAttr(s)}')">${escapeHtml(s)}</div>`
+        ).join('');
+      }
+      box.classList.add('open');
+    }
+
+    function selectServiceOption(val) {
+      document.getElementById('fServico').value = val;
+      document.getElementById('serviceComboList').classList.remove('open');
+    }
+
+    function handleServiceKeydown(e) {
+      const box = document.getElementById('serviceComboList');
+      const items = box.querySelectorAll('.combo-item');
+      if (!box.classList.contains('open') || items.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        comboHighlightIdx = (comboHighlightIdx + 1) % items.length;
+        items.forEach((el, i) => el.classList.toggle('highlighted', i === comboHighlightIdx));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        comboHighlightIdx = (comboHighlightIdx - 1 + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle('highlighted', i === comboHighlightIdx));
+      } else if (e.key === 'Enter' && comboHighlightIdx >= 0) {
+        e.preventDefault();
+        items[comboHighlightIdx].dispatchEvent(new MouseEvent('mousedown'));
+      } else if (e.key === 'Escape') {
+        box.classList.remove('open');
+      }
+    }
+
+    function handleSaveAttendance(e) {
+      e.preventDefault();
+      const rawCliente = document.getElementById('fCliente').value.trim();
+      const validCliente = findRegisteredClient(rawCliente);
+
+      if (!validCliente) {
+        const inp = document.getElementById('fCliente');
+        inp.classList.add('input-invalid');
+        const hint = document.getElementById('clientValidationHint');
+        hint.className = 'field-hint error';
+        hint.textContent = '✖ Cliente não cadastrado! Apenas clientes pré-definidos na lista são permitidos.';
+        inp.focus();
+        openClientCombo();
+        showToast('⚠️ Selecione um cliente cadastrado válido antes de salvar.');
+        return;
+      }
+
+      const analista = document.getElementById('fAnalista').value.trim() || appConfig.defaultAnalyst || 'Rodrigo Marinho';
+      const data = document.getElementById('fData').value || getTodayIso();
+      const iniciado = normalizeTimeFull(document.getElementById('fIniciado').value);
+      const finalizado = normalizeTimeFull(document.getElementById('fFinalizado').value);
+      const servico = document.getElementById('fServico').value.trim();
+      const forma = document.getElementById('fForma').value || 'TopChannel';
+      const contato = document.getElementById('fContato').value || 'Atendimento';
+      const resolvido = document.getElementById('fResolvido').value;
+      const pendente = resolvido === 'Não' ? (document.getElementById('fPendente').value || 'Com cliente') : '';
+      const descricao = document.getElementById('fDescricao').value.trim();
+
+      if (!servico || !resolvido || !descricao) {
+        showToast('⚠️ Preencha todos os campos obrigatórios (*).');
+        return;
+      }
+
+      const durSec = calcDurationSeconds(iniciado, finalizado);
+      const record = {
+        id: editingContext ? editingContext.id : generateId(),
+        cliente: validCliente,
+        analista,
+        iniciado,
+        finalizado,
+        tempoTotal: secondsToTime(durSec),
+        servico,
+        forma,
+        contato,
+        resolvido,
+        pendente,
+        descricao,
+        data
+      };
+
+      const directToDash = document.getElementById('chkDirectToDashboard').checked;
+      const multiEntry = document.getElementById('chkMultiEntry').checked;
+
+      if (editingContext) {
+        if (editingContext.source === 'dashboard') {
+          const idx = dashboardHistory.findIndex(r => r.id === editingContext.id);
+          if (idx !== -1) dashboardHistory[idx] = record;
+          saveHistoryToStorage();
+          showToast('✅ Registro atualizado no Dashboard!');
+        } else {
+          if (directToDash) {
+            launchQueue = launchQueue.filter(r => r.id !== editingContext.id);
+            selectedQueueIds.delete(editingContext.id);
+            upsertDashboardRecord(record);
+            saveQueueToStorage();
+            saveHistoryToStorage();
+            showToast('🚀 Registro atualizado e lançado no Dashboard!');
+          } else {
+            const idx = launchQueue.findIndex(r => r.id === editingContext.id);
+            if (idx !== -1) launchQueue[idx] = record;
+            saveQueueToStorage();
+            showToast('✅ Atendimento atualizado na fila!');
+          }
+        }
+        cancelFormEdit();
+      } else {
+        if (directToDash) {
+          upsertDashboardRecord(record);
+          saveHistoryToStorage();
+          showToast('🚀 Atendimento lançado no Dashboard e tela limpa!');
+        } else {
+          launchQueue.unshift(record);
+          saveQueueToStorage();
+          showToast('✅ Atendimento adicionado à fila de lançamento!');
+        }
+        clearFormFields(!multiEntry);
+      }
+
+      renderQueueTable();
+      renderDashboard();
+    }
+
+    function clearFormFields(clearCommon = true) {
+      if (clearCommon) {
+        const inpCli = document.getElementById('fCliente');
+        inpCli.value = '';
+        inpCli.classList.remove('input-invalid', 'input-valid');
+        document.getElementById('btnClearCliente').style.display = 'none';
+        const hint = document.getElementById('clientValidationHint');
+        hint.className = 'field-hint';
+        hint.textContent = '';
+
+        document.getElementById('fServico').value = '';
+        document.getElementById('fForma').value = '';
+        document.getElementById('fAnalista').value = appConfig.defaultAnalyst || 'Rodrigo Marinho';
+        if (appConfig.lists.contatos.includes('Atendimento')) {
+          document.getElementById('fContato').value = 'Atendimento';
+        }
+      }
+      document.getElementById('fIniciado').value = '';
+      document.getElementById('fFinalizado').value = '';
+      document.getElementById('fResolvido').value = '';
+      document.getElementById('fPendente').value = '';
+      document.getElementById('fPendente').disabled = true;
+      document.getElementById('fDescricao').value = '';
+      document.getElementById('fTempoTotal').textContent = '00:00:00';
+      document.getElementById('fCliente').focus();
+    }
+
+    function cancelFormEdit() {
+      editingContext = null;
+      document.getElementById('formCardTitle').textContent = '📋 Detalhes do Atendimento';
+      document.getElementById('btnSubmitForm').textContent = '➕ Adicionar Atendimento';
+      document.getElementById('btnCancelEdit').style.display = 'none';
+      clearFormFields(true);
+    }
+
+    function loadRecordIntoForm(record, source) {
+      editingContext = { source, id: record.id };
+      document.getElementById('formCardTitle').textContent =
+        source === 'dashboard' ? '✏️ Editando Registro do Dashboard' : '✏️ Editando Atendimento da Fila';
+      document.getElementById('btnSubmitForm').textContent = '💾 Salvar Alterações';
+      document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+
+      const inpCli = document.getElementById('fCliente');
+      inpCli.value = record.cliente || '';
+      onClientInputChanged();
+      document.getElementById('clientComboList').classList.remove('open');
+
+      document.getElementById('fAnalista').value = record.analista || appConfig.defaultAnalyst;
+      document.getElementById('fData').value = record.data || getTodayIso();
+      document.getElementById('fIniciado').value = record.iniciado || '';
+      document.getElementById('fFinalizado').value = record.finalizado || '';
+      document.getElementById('fServico').value = record.servico || '';
+      document.getElementById('fForma').value = record.forma || '';
+      document.getElementById('fContato').value = record.contato || 'Atendimento';
+      document.getElementById('fResolvido').value = record.resolvido || '';
+      handleResolvidoChange();
+      if (record.resolvido === 'Não') {
+        document.getElementById('fPendente').value = record.pendente || '';
+      }
+      document.getElementById('fDescricao').value = record.descricao || '';
+      updateCalculatedDuration();
+
+      switchTab('tabLancamentos');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== FILA DE LANÇAMENTO & ENVIO AO DASHBOARD ====================
+    function getFilteredQueue() {
+      const q = document.getElementById('queueSearchInput').value.trim().toLowerCase();
+      if (!q) return launchQueue;
+      return launchQueue.filter(r =>
+        (r.cliente || '').toLowerCase().includes(q) ||
+        (r.servico || '').toLowerCase().includes(q) ||
+        (r.analista || '').toLowerCase().includes(q) ||
+        (r.descricao || '').toLowerCase().includes(q)
+      );
+    }
+
+    function renderQueueTable() {
+      const tbody = document.getElementById('queueTableBody');
+      const rows = getFilteredQueue();
+      document.getElementById('queueCountBadge').textContent = `${launchQueue.length} registro(s)`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="12" style="text-align:center;padding:24px;color:var(--text-muted);">
+              Nenhum atendimento na fila de lançamento. Preencha o formulário acima (com "Lançar direto no Dashboard" marcado ou não).
+            </td>
+          </tr>`;
+        updateSelectionUI();
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const checked = selectedQueueIds.has(r.id);
+        const resBadge = r.resolvido === 'Sim'
+          ? `<span class="badge badge-sim">Sim</span>`
+          : `<span class="badge badge-nao">Não</span>`;
+        return `
+          <tr class="${checked ? 'selected-row' : ''}" ondblclick="editQueueById('${r.id}')">
+            <td><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleQueueSelection('${r.id}', this.checked)" /></td>
+            <td style="white-space:nowrap;">${formatIsoToBr(r.data)}</td>
+            <td style="font-weight:700;">${escapeHtml(r.cliente)}</td>
+            <td>${escapeHtml(r.analista)}</td>
+            <td style="font-family:monospace;">${escapeHtml(r.iniciado)}</td>
+            <td style="font-family:monospace;">${escapeHtml(r.finalizado)}</td>
+            <td class="time-cell">${escapeHtml(r.tempoTotal)}</td>
+            <td>${escapeHtml(r.servico)}</td>
+            <td>${escapeHtml(r.forma)}</td>
+            <td>${resBadge}</td>
+            <td>${escapeHtml(r.pendente || '—')}</td>
+            <td style="white-space:nowrap;text-align:center;">
+              <button class="btn btn-primary btn-sm" title="Lançar no Dashboard e remover da fila" onclick="sendSingleToDashboard('${r.id}')">🚀</button>
+              <button class="btn btn-warning btn-sm" title="Editar" onclick="editQueueById('${r.id}')">✏</button>
+              <button class="btn btn-danger btn-sm" title="Excluir" onclick="deleteQueueById('${r.id}')">🗑</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      updateSelectionUI();
+    }
+
+    function toggleQueueSelection(id, isChecked) {
+      if (isChecked) selectedQueueIds.add(id);
+      else selectedQueueIds.delete(id);
+      renderQueueTable();
+    }
+
+    function selectAllVisible(selectAll) {
+      const rows = getFilteredQueue();
+      if (selectAll) rows.forEach(r => selectedQueueIds.add(r.id));
+      else selectedQueueIds.clear();
+      document.getElementById('chkMasterQueue').checked = selectAll && rows.length > 0;
+      renderQueueTable();
+    }
+
+    function updateSelectionUI() {
+      const count = selectedQueueIds.size;
+      document.getElementById('selectedCountBadge').textContent = `${count} selecionado(s)`;
+      document.getElementById('btnQuickEdit').disabled = count !== 1;
+      document.getElementById('btnQuickDelete').disabled = count === 0;
+    }
+
+    function editSelectedRecord() {
+      if (selectedQueueIds.size !== 1) return;
+      const id = Array.from(selectedQueueIds)[0];
+      editQueueById(id);
+    }
+
+    function editQueueById(id) {
+      const rec = launchQueue.find(r => r.id === id);
+      if (rec) loadRecordIntoForm(rec, 'queue');
+    }
+
+    function deleteQueueById(id) {
+      launchQueue = launchQueue.filter(r => r.id !== id);
+      selectedQueueIds.delete(id);
+      saveQueueToStorage();
+      renderQueueTable();
+      showToast('🗑️ Atendimento removido da fila.');
+    }
+
+    function deleteSelectedRecords() {
+      if (selectedQueueIds.size === 0) return;
+      if (!confirm(`Excluir ${selectedQueueIds.size} atendimento(s) selecionado(s) da fila?`)) return;
+      launchQueue = launchQueue.filter(r => !selectedQueueIds.has(r.id));
+      selectedQueueIds.clear();
+      saveQueueToStorage();
+      renderQueueTable();
+      showToast('🗑️ Registros selecionados excluídos.');
+    }
+
+    function clearLaunchQueue() {
+      if (launchQueue.length === 0) {
+        showToast('ℹ️ A fila de lançamentos já está vazia.');
+        return;
+      }
+      if (!confirm('Deseja limpar toda a fila de lançamentos atual? (O histórico já enviado ao Dashboard não será apagado.)')) return;
+      launchQueue = [];
+      selectedQueueIds.clear();
+      saveQueueToStorage();
+      renderQueueTable();
+      showToast('🧹 Fila de lançamentos limpa.');
+    }
+
+    function upsertDashboardRecord(record) {
+      const isDup = dashboardHistory.some(h =>
+        h.data === record.data &&
+        h.cliente === record.cliente &&
+        h.iniciado === record.iniciado &&
+        h.finalizado === record.finalizado &&
+        h.servico === record.servico
+      );
+      if (!isDup) {
+        dashboardHistory.push({ ...record });
+        return true;
+      }
+      return false;
+    }
+
+    function sendSingleToDashboard(id) {
+      const idx = launchQueue.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const rec = launchQueue[idx];
+      upsertDashboardRecord(rec);
+      launchQueue.splice(idx, 1);
+      selectedQueueIds.delete(id);
+      saveQueueToStorage();
+      saveHistoryToStorage();
+      renderQueueTable();
+      renderDashboard();
+      showToast('🚀 Atendimento lançado no Dashboard e removido da fila!');
+    }
+
+    function sendSelectedToDashboard() {
+      if (selectedQueueIds.size === 0) {
+        sendAllQueueToDashboard();
+        return;
+      }
+      let added = 0;
+      launchQueue = launchQueue.filter(r => {
+        if (selectedQueueIds.has(r.id)) {
+          if (upsertDashboardRecord(r)) added++;
+          return false;
+        }
+        return true;
+      });
+      selectedQueueIds.clear();
+      saveQueueToStorage();
+      saveHistoryToStorage();
+      renderQueueTable();
+      renderDashboard();
+      showToast(`🚀 ${added} atendimento(s) lançado(s) no Dashboard e limpos da fila!`);
+    }
+
+    function sendAllQueueToDashboard() {
+      if (launchQueue.length === 0) {
+        showToast('ℹ️ Não há atendimentos na fila para lançar.');
+        return;
+      }
+      let added = 0;
+      launchQueue.forEach(r => {
+        if (upsertDashboardRecord(r)) added++;
+      });
+      launchQueue = [];
+      selectedQueueIds.clear();
+      saveQueueToStorage();
+      saveHistoryToStorage();
+      renderQueueTable();
+      renderDashboard();
+      showToast(`🚀 ${added} atendimento(s) enviado(s) ao Dashboard! Tela de lançamentos limpa.`);
+    }
+
+    // ==================== IMPORTAR CONVERSA & RESUMO RÁPIDO ====================
+    function openImportConversationModal() {
+      document.getElementById('txtRawConversation').value = '';
+      document.getElementById('modalImportConv').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function processConversationText() {
+      const raw = document.getElementById('txtRawConversation').value.trim();
+      if (!raw) {
+        showToast('⚠️ Cole o texto da conversa antes de processar.');
+        return;
+      }
+      const lower = raw.toLowerCase();
+      // Procurar cliente cadastrado no texto (por string exata ou por ID)
+      const clients = appConfig.lists.clientes || [];
+      let matchedClient = clients.find(c => lower.includes(c.toLowerCase()));
+      if (!matchedClient) {
+        const idMatch = raw.match(/(?:#|\b)(\d{1,5})\b/);
+        if (idMatch) {
+          matchedClient = clients.find(c => c.startsWith(idMatch[1] + ' '));
+        }
+      }
+      if (matchedClient) {
+        selectClientOption(matchedClient);
+      }
+
+      // Extrair horários HH:MM ou HH:MM:SS
+      const times = raw.match(/\b([01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?\b/g);
+      if (times && times.length >= 1) {
+        document.getElementById('fIniciado').value = normalizeTimeFull(times[0]);
+        if (times.length >= 2) {
+          document.getElementById('fFinalizado').value = normalizeTimeFull(times[times.length - 1]);
+        }
+        updateCalculatedDuration();
+      }
+      // Detectar serviço por palavra-chave
+      const foundSrv = appConfig.lists.servicos.find(s => lower.includes(s.toLowerCase()));
+      if (foundSrv && !document.getElementById('fServico').value) {
+        document.getElementById('fServico').value = foundSrv;
+      }
+      document.getElementById('fDescricao').value = raw;
+      closeModal('modalImportConv');
+      showToast(matchedClient ? '✨ Cliente cadastrado e dados extraídos!' : '✨ Texto extraído! Selecione o cliente cadastrado.');
+    }
+
+    function openQuickSummaryModal() {
+      const list = launchQueue.length > 0 ? launchQueue : getDashboardFilteredRecords();
+      if (list.length === 0) {
+        showToast('ℹ️ Nenhum atendimento disponível para gerar resumo.');
+        return;
+      }
+      let totalSec = 0;
+      const lines = list.map((r, i) => {
+        totalSec += calcDurationSeconds(r.iniciado, r.finalizado);
+        return `${i + 1}. [${formatIsoToBr(r.data)}] ${r.cliente} | ${r.servico} (${r.iniciado} - ${r.finalizado} = ${r.tempoTotal}) | Resolvido: ${r.resolvido}${r.pendente ? ' (' + r.pendente + ')' : ''}\n   Desc: ${r.descricao}`;
+      });
+      const header = `RESUMO DE ATENDIMENTOS - ${appConfig.defaultAnalyst}\nTotal: ${list.length} atendimento(s) | Tempo Acumulado: ${secondsToTime(totalSec)}\n=====================================================\n\n`;
+      document.getElementById('txtQuickSummary').value = header + lines.join('\n\n');
+      document.getElementById('modalQuickSummary').classList.add('open');
+    }
+
+    function copyQuickSummary() {
+      const txt = document.getElementById('txtQuickSummary');
+      txt.select();
+      navigator.clipboard.writeText(txt.value);
+      showToast('📋 Resumo copiado para a área de transferência!');
+    }
+
+    // ==================== DASHBOARD INDIVIDUAL ====================
+    function setDashPreset(preset) {
+      const today = new Date();
+      const endIso = getTodayIso();
+      let startIso = '';
+
+      if (preset === 'today') {
+        startIso = endIso;
+      } else if (preset === '7d') {
+        const d = new Date(today);
+        d.setDate(d.getDate() - 6);
+        startIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      } else if (preset === 'month') {
+        startIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+      } else {
+        document.getElementById('dashDateStart').value = '';
+        document.getElementById('dashDateEnd').value = '';
+        renderDashboard();
+        return;
+      }
+      document.getElementById('dashDateStart').value = startIso;
+      document.getElementById('dashDateEnd').value = endIso;
+      renderDashboard();
+    }
+
+    function filterDashboardBySingleDate(isoDate) {
+      document.getElementById('dashDateStart').value = isoDate;
+      document.getElementById('dashDateEnd').value = isoDate;
+      renderDashboard();
+      showToast(`📅 Filtrado para o dia ${formatIsoToBr(isoDate)}`);
+    }
+
+    function populateDashboardFilterSelects() {
+      const selF = document.getElementById('dashFilterForma');
+      const curF = selF.value;
+      const formas = new Set([...appConfig.lists.formas, ...dashboardHistory.map(r => r.forma).filter(Boolean)]);
+      selF.innerHTML = `<option value="">Todas as Formas</option>` +
+        Array.from(formas).map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+      selF.value = curF;
+
+      const selC = document.getElementById('dashFilterContato');
+      const curC = selC.value;
+      const contatos = new Set([...appConfig.lists.contatos, ...dashboardHistory.map(r => r.contato).filter(Boolean)]);
+      selC.innerHTML = `<option value="">Todos os Contatos</option>` +
+        Array.from(contatos).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      selC.value = curC;
+    }
+
+    function getDashboardFilteredRecords() {
+      const dStart = document.getElementById('dashDateStart').value;
+      const dEnd = document.getElementById('dashDateEnd').value;
+      const fForma = document.getElementById('dashFilterForma').value;
+      const fContato = document.getElementById('dashFilterContato').value;
+
+      return dashboardHistory.filter(r => {
+        if (dStart && r.data < dStart) return false;
+        if (dEnd && r.data > dEnd) return false;
+        if (fForma && r.forma !== fForma) return false;
+        if (fContato && r.contato !== fContato) return false;
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      populateDashboardFilterSelects();
+      const records = getDashboardFilteredRecords();
+      const dStart = document.getElementById('dashDateStart').value;
+      const dEnd = document.getElementById('dashDateEnd').value;
+
+      document.getElementById('dashAnalystHeading').textContent = `Analista: ${appConfig.defaultAnalyst || 'Rodrigo Marinho'}`;
+      if (dStart && dEnd) {
+        document.getElementById('dashPeriodLabel').textContent =
+          dStart === dEnd ? `Dia filtrado: ${formatIsoToBr(dStart)}` : `Período: ${formatIsoToBr(dStart)} até ${formatIsoToBr(dEnd)}`;
+      } else if (dStart) {
+        document.getElementById('dashPeriodLabel').textContent = `A partir de ${formatIsoToBr(dStart)}`;
+      } else if (dEnd) {
+        document.getElementById('dashPeriodLabel').textContent = `Até ${formatIsoToBr(dEnd)}`;
+      } else {
+        document.getElementById('dashPeriodLabel').textContent = `Todos os dias memorizados (${dashboardHistory.length} total)`;
+      }
+
+      const total = records.length;
+      const resolvidos = records.filter(r => r.resolvido === 'Sim').length;
+      const naoResolvidos = records.filter(r => r.resolvido === 'Não').length;
+      const ligacoes = records.filter(r => (r.forma || '').toLowerCase().includes('ligação') || (r.forma || '').toLowerCase().includes('ligacao')).length;
+      const chamados = records.filter(r => (r.forma || '').toLowerCase() === 'chamado').length;
+      const topChannel = records.filter(r => (r.forma || '').toLowerCase() === 'topchannel').length;
+
+      let totalSec = 0;
+      records.forEach(r => { totalSec += calcDurationSeconds(r.iniciado, r.finalizado); });
+      const avgSec = total > 0 ? Math.round(totalSec / total) : 0;
+      const resPct = total > 0 ? Math.round((resolvidos / total) * 100) : 0;
+      const naoResPct = total > 0 ? Math.round((naoResolvidos / total) * 100) : 0;
+
+      document.getElementById('dashTotalDuration').textContent = secondsToTime(totalSec);
+      document.getElementById('dashAvgDuration').textContent = secondsToTime(avgSec);
+      document.getElementById('dashResolutionRate').textContent = `${resPct}%`;
+
+      document.getElementById('kpiGeral').textContent = total;
+      document.getElementById('kpiResolvidos').textContent = resolvidos;
+      document.getElementById('kpiResolvidosPct').textContent = `${resPct}%`;
+      document.getElementById('kpiNaoResolvidos').textContent = naoResolvidos;
+      document.getElementById('kpiNaoResolvidosPct').textContent = `${naoResPct}%`;
+      document.getElementById('kpiLigacoes').textContent = ligacoes;
+      document.getElementById('kpiChamados').textContent = chamados;
+      document.getElementById('kpiTopChannel').textContent = topChannel;
+
+      renderDashboardCharts(records);
+      renderDailyProductivityTable(records);
+      renderPendingTicketsTable(records);
+    }
+
+    function renderDashboardCharts(records) {
+      if (typeof Chart === 'undefined') return;
+      Chart.register(ChartDataLabels);
+      const isDark = document.body.classList.contains('dark');
+      const textColor = isDark ? '#e2e8f0' : '#334155';
+      const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(15,23,42,0.08)';
+
+      Object.values(charts).forEach(ch => ch && ch.destroy());
+
+      // 1. Top Clientes
+      const clientCounts = {};
+      records.forEach(r => {
+        const k = r.cliente || 'Não informado';
+        clientCounts[k] = (clientCounts[k] || 0) + 1;
+      });
+      const topClients = Object.entries(clientCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+
+      charts.topClientes = new Chart(document.getElementById('chartTopClientes'), {
+        type: 'bar',
+        data: {
+          labels: topClients.map(x => x[0].length > 26 ? x[0].slice(0, 26) + '…' : x[0]),
+          datasets: [{
+            label: 'Atendimentos',
+            data: topClients.map(x => x[1]),
+            backgroundColor: '#35afd1',
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            datalabels: { color: textColor, anchor: 'end', align: 'right', font: { weight: 'bold', size: 11 } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+
+      // 2. Evolução Diária
+      const byDay = {};
+      records.forEach(r => {
+        if (!byDay[r.data]) byDay[r.data] = { total: 0, tc: 0, ch: 0, lig: 0 };
+        byDay[r.data].total++;
+        const f = (r.forma || '').toLowerCase();
+        if (f === 'topchannel') byDay[r.data].tc++;
+        else if (f === 'chamado') byDay[r.data].ch++;
+        else if (f.includes('ligação') || f.includes('ligacao')) byDay[r.data].lig++;
+      });
+      const sortedDays = Object.keys(byDay).sort();
+
+      charts.porDia = new Chart(document.getElementById('chartPorDia'), {
+        type: 'line',
+        data: {
+          labels: sortedDays.map(d => formatIsoToBr(d).slice(0, 5)),
+          datasets: [
+            { label: 'Total', data: sortedDays.map(d => byDay[d].total), borderColor: '#0085ca', backgroundColor: '#0085ca', tension: 0.25 },
+            { label: 'TopChannel', data: sortedDays.map(d => byDay[d].tc), borderColor: '#16a34a', backgroundColor: '#16a34a', tension: 0.25 },
+            { label: 'Chamado', data: sortedDays.map(d => byDay[d].ch), borderColor: '#eab308', backgroundColor: '#eab308', tension: 0.25 },
+            { label: 'Ligação', data: sortedDays.map(d => byDay[d].lig), borderColor: '#ec4899', backgroundColor: '#ec4899', tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
+            datalabels: { display: false }
+          },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 3. Serviços e Módulos
+      const srvCounts = {};
+      records.forEach(r => {
+        const s = r.servico || 'Outros';
+        srvCounts[s] = (srvCounts[s] || 0) + 1;
+      });
+      const topSrvs = Object.entries(srvCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+      charts.servicos = new Chart(document.getElementById('chartServicos'), {
+        type: 'bar',
+        data: {
+          labels: topSrvs.map(x => x[0].length > 16 ? x[0].slice(0, 16) + '…' : x[0]),
+          datasets: [{
+            data: topSrvs.map(x => x[1]),
+            backgroundColor: '#0085ca',
+            borderRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            datalabels: { color: textColor, anchor: 'end', align: 'top', font: { weight: 'bold', size: 11 } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 4. Pizza/Rosca Forma de Atendimento
+      const formaCounts = {};
+      records.forEach(r => {
+        const f = r.forma || 'Não informado';
+        formaCounts[f] = (formaCounts[f] || 0) + 1;
+      });
+      const formaEntries = Object.entries(formaCounts);
+
+      charts.formasPizza = new Chart(document.getElementById('chartFormasPizza'), {
+        type: 'doughnut',
+        data: {
+          labels: formaEntries.map(x => x[0]),
+          datasets: [{
+            data: formaEntries.map(x => x[1]),
+            backgroundColor: ['#009bf0', '#16a34a', '#f59e0b', '#8b5cf6', '#ec4899']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
+            datalabels: {
+              color: '#fff',
+              font: { weight: 'bold', size: 11 },
+              formatter: (val, ctx) => {
+                const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                const pct = sum ? Math.round((val / sum) * 100) : 0;
+                return val > 0 ? `${val} (${pct}%)` : '';
+              }
+            }
+          }
+        }
+      });
+
+      // 5. Pizza/Rosca Status & Pendências
+      const resSim = records.filter(r => r.resolvido === 'Sim').length;
+      const pendCli = records.filter(r => r.resolvido === 'Não' && r.pendente === 'Com cliente').length;
+      const pendSup = records.filter(r => r.resolvido === 'Não' && r.pendente !== 'Com cliente').length;
+
+      charts.statusPizza = new Chart(document.getElementById('chartStatusPizza'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Resolvidos', 'Pend. Cliente', 'Pend. Suporte'],
+          datasets: [{
+            data: [resSim, pendCli, pendSup],
+            backgroundColor: ['#16a34a', '#f59e0b', '#dc2626']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
+            datalabels: {
+              color: '#fff',
+              font: { weight: 'bold', size: 11 },
+              formatter: (val, ctx) => {
+                const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                const pct = sum ? Math.round((val / sum) * 100) : 0;
+                return val > 0 ? `${val} (${pct}%)` : '';
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderDailyProductivityTable(records) {
+      const tbody = document.getElementById('dashDailyTableBody');
+      if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--text-muted);">Nenhum atendimento no período selecionado.</td></tr>`;
+        return;
+      }
+
+      const groups = {};
+      records.forEach(r => {
+        if (!groups[r.data]) groups[r.data] = { total: 0, res: 0, pend: 0, sec: 0 };
+        groups[r.data].total++;
+        if (r.resolvido === 'Sim') groups[r.data].res++;
+        else groups[r.data].pend++;
+        groups[r.data].sec += calcDurationSeconds(r.iniciado, r.finalizado);
+      });
+
+      const days = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+      tbody.innerHTML = days.map(d => {
+        const g = groups[d];
+        const pct = g.total ? Math.round((g.res / g.total) * 100) : 0;
+        const avg = g.total ? Math.round(g.sec / g.total) : 0;
+        return `
+          <tr style="cursor:pointer;" onclick="filterDashboardBySingleDate('${d}')">
+            <td style="font-weight:700;color:var(--primary);">${formatIsoToBr(d)}</td>
+            <td><strong>${g.total}</strong></td>
+            <td><span class="badge badge-sim">${g.res}</span></td>
+            <td><span class="badge ${g.pend > 0 ? 'badge-nao' : 'badge-info'}">${g.pend}</span></td>
+            <td>${pct}%</td>
+            <td class="time-cell">${secondsToTime(g.sec)}</td>
+            <td style="font-family:monospace;">${secondsToTime(avg)}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderPendingTicketsTable(records) {
+      const tbody = document.getElementById('dashPendingTableBody');
+      const pendings = records.filter(r => r.resolvido === 'Não');
+      document.getElementById('dashPendingCountBadge').textContent = `${pendings.length} pendente(s)`;
+
+      if (pendings.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:18px;color:var(--text-muted);">Nenhum atendimento pendente neste período! 🎉</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pendings.map(r => `
+        <tr>
+          <td style="white-space:nowrap;">${formatIsoToBr(r.data)}</td>
+          <td style="font-weight:700;">${escapeHtml(r.cliente)}</td>
+          <td>${escapeHtml(r.servico)}</td>
+          <td><span class="badge badge-nao">${escapeHtml(r.pendente || 'Pendente')}</span></td>
+          <td style="max-width:360px;">${escapeHtml(r.descricao)}</td>
+          <td style="white-space:nowrap;text-align:center;">
+            <button class="btn btn-success btn-sm" title="Marcar como Resolvido" onclick="resolveDashboardTicket('${r.id}')">✔ Resolver</button>
+            <button class="btn btn-warning btn-sm" title="Editar registro" onclick="editDashboardTicket('${r.id}')">✏</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function resolveDashboardTicket(id) {
+      const idx = dashboardHistory.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      dashboardHistory[idx].resolvido = 'Sim';
+      dashboardHistory[idx].pendente = '';
+      saveHistoryToStorage();
+      renderDashboard();
+      showToast('✔ Atendimento marcado como Resolvido!');
+    }
+
+    function editDashboardTicket(id) {
+      const rec = dashboardHistory.find(r => r.id === id);
+      if (rec) loadRecordIntoForm(rec, 'dashboard');
+    }
+
+    // ==================== GERENCIADOR DE CLIENTES NAS CONFIGURAÇÕES ====================
+    function renderClientsManager() {
+      const list = appConfig.lists.clientes || [];
+      document.getElementById('clientsTotalCountBadge').textContent = `${list.length} cliente(s) cadastrado(s)`;
+      updateStorageBadge();
+
+      const filterTerm = (document.getElementById('cfgClientSearchInput').value || '').trim().toLowerCase();
+      const container = document.getElementById('clientsManagerContainer');
+
+      const filtered = list
+        .map((name, originalIdx) => ({ name, originalIdx }))
+        .filter(item => !filterTerm || item.name.toLowerCase().includes(filterTerm));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:18px;color:var(--text-muted);font-size:12.5px;">Nenhum cliente encontrado para o filtro aplicado.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="client-item-row" title="${escapeHtml(item.name)}">
+          <span class="client-item-name">${escapeHtml(item.name)}</span>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px;" title="Remover cliente" onclick="removeClientByIndex(${item.originalIdx})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addNewClient() {
+      const inp = document.getElementById('newClientInput');
+      const val = inp.value.trim();
+      if (!val) {
+        showToast('⚠️ Informe o ID e a Razão Social do cliente para cadastrar.');
+        return;
+      }
+      if (!Array.isArray(appConfig.lists.clientes)) appConfig.lists.clientes = [];
+      const exists = appConfig.lists.clientes.some(c => c.trim().toLowerCase() === val.toLowerCase());
+      if (exists) {
+        showToast('⚠️ Este cliente já está cadastrado na lista!');
+        return;
+      }
+      appConfig.lists.clientes.push(val);
+      saveConfigToStorage();
+      inp.value = '';
+      renderClientsManager();
+      showToast(`✅ Cliente "${val}" cadastrado com sucesso!`);
+    }
+
+    function removeClientByIndex(idx) {
+      const list = appConfig.lists.clientes || [];
+      const removedName = list[idx];
+      if (!removedName) return;
+      if (!confirm(`Deseja remover o cliente:\n"${removedName}"\nda lista pré-definida?`)) return;
+      list.splice(idx, 1);
+      saveConfigToStorage();
+      renderClientsManager();
+      showToast(`🗑️ Cliente "${removedName}" removido.`);
+    }
+
+    function importClientsFromTxt(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = String(e.target.result || '')
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(Boolean);
+        if (!Array.isArray(appConfig.lists.clientes)) appConfig.lists.clientes = [];
+        const existingLower = new Set(appConfig.lists.clientes.map(c => c.toLowerCase()));
+        let added = 0;
+        lines.forEach(line => {
+          if (!existingLower.has(line.toLowerCase())) {
+            appConfig.lists.clientes.push(line);
+            existingLower.add(line.toLowerCase());
+            added++;
+          }
+        });
+        saveConfigToStorage();
+        renderClientsManager();
+        showToast(`📄 ${added} novo(s) cliente(s) importado(s) do arquivo!`);
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function restoreDefaultClientsOnly() {
+      if (!confirm(`Restaurar a lista padrão oficial com ${DEFAULT_CLIENTS.length} clientes cadastrados?`)) return;
+      appConfig.lists.clientes = [...DEFAULT_CLIENTS];
+      saveConfigToStorage();
+      renderClientsManager();
+      showToast(`↺ Lista padrão de ${DEFAULT_CLIENTS.length} clientes restaurada!`);
+    }
+
+    // ==================== CONFIGURAÇÕES & DEMAIS LISTAS ====================
+    function populateConfigInputs() {
+      document.getElementById('cfgDefaultAnalyst').value = appConfig.defaultAnalyst || 'Rodrigo Marinho';
+      document.getElementById('cfgFileNamePattern').value = appConfig.fileNamePattern || '{Analista}-{DD.MM.AAAA}.xlsx';
+      document.getElementById('cfgValidationMode').value = appConfig.validationMode || 'free';
+      document.getElementById('cfgHeaderBg').value = appConfig.headerBg || '#1F4E78';
+      document.getElementById('cfgHeaderFg').value = appConfig.headerFg || '#FFFFFF';
+      document.getElementById('cfgTotalColor').value = appConfig.totalColor || '#00509E';
+      document.getElementById('cfgFontName').value = appConfig.fontName || 'Calibri';
+      document.getElementById('cfgHeaderHeight').value = appConfig.headerHeight || 25;
+      document.getElementById('cfgRowHeight').value = appConfig.rowHeight || 15;
+      document.getElementById('cfgZebra').checked = !!appConfig.zebra;
+      document.getElementById('cfgWrapDesc').checked = !!appConfig.wrapDesc;
+      document.getElementById('cfgIncludeSummary').checked = !!appConfig.includeSummary;
+    }
+
+    function saveConfigFromInputs() {
+      appConfig.defaultAnalyst = document.getElementById('cfgDefaultAnalyst').value.trim() || 'Rodrigo Marinho';
+      appConfig.fileNamePattern = document.getElementById('cfgFileNamePattern').value.trim() || '{Analista}-{DD.MM.AAAA}.xlsx';
+      appConfig.validationMode = document.getElementById('cfgValidationMode').value;
+      appConfig.headerBg = document.getElementById('cfgHeaderBg').value;
+      appConfig.headerFg = document.getElementById('cfgHeaderFg').value;
+      appConfig.totalColor = document.getElementById('cfgTotalColor').value;
+      appConfig.fontName = document.getElementById('cfgFontName').value;
+      appConfig.headerHeight = parseInt(document.getElementById('cfgHeaderHeight').value, 10) || 25;
+      appConfig.rowHeight = parseInt(document.getElementById('cfgRowHeight').value, 10) || 15;
+      appConfig.zebra = document.getElementById('cfgZebra').checked;
+      appConfig.wrapDesc = document.getElementById('cfgWrapDesc').checked;
+      appConfig.includeSummary = document.getElementById('cfgIncludeSummary').checked;
+      saveConfigToStorage();
+      showToast('⚙️ Configurações salvas localmente!');
+    }
+
+    function renderListsEditor() {
+      const meta = [
+        { key: 'analistas', title: '1. Analista Responsável (ListaAnalistas)' },
+        { key: 'servicos', title: '2. Tipo de Serviço (ListaServicos)' },
+        { key: 'formas', title: '3. Forma de Atendimento (ListaFormas)' },
+        { key: 'contatos', title: '4. Tipo de contato (ListaContatos)' },
+        { key: 'resolvido', title: '5. Resolvido (ListaResolvido)' },
+        { key: 'pendentes', title: '6. Pendente com (ListaPendentes)' }
+      ];
+
+      const container = document.getElementById('listsEditorContainer');
+      container.innerHTML = meta.map(m => {
+        const items = appConfig.lists[m.key] || [];
+        return `
+          <div class="list-editor-box">
+            <h4>${m.title}</h4>
+            <div class="list-tags">
+              ${items.map((item, idx) => `
+                <span class="list-tag">
+                  ${escapeHtml(item)}
+                  <button type="button" title="Remover" onclick="removeListItem('${m.key}', ${idx})">×</button>
+                </span>`).join('')}
+            </div>
+            <div class="list-add-row">
+              <input type="text" id="addInput_${m.key}" placeholder="Novo item..." onkeydown="if(event.key==='Enter'){event.preventDefault();addListItem('${m.key}');}" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="addListItem('${m.key}')">+</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function addListItem(key) {
+      const inp = document.getElementById(`addInput_${key}`);
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!appConfig.lists[key].includes(val)) {
+        appConfig.lists[key].push(val);
+        saveConfigToStorage();
+        renderListsEditor();
+        populateFormSelects();
+        showToast(`✅ "${val}" adicionado à lista.`);
+      }
+      inp.value = '';
+    }
+
+    function removeListItem(key, idx) {
+      appConfig.lists[key].splice(idx, 1);
+      saveConfigToStorage();
+      renderListsEditor();
+      populateFormSelects();
+    }
+
+    function resetDefaultConfig() {
+      if (!confirm('Restaurar todas as cores, alturas, clientes e listas suspensas para o padrão original TopSapp?')) return;
+      appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      saveConfigToStorage();
+      populateConfigInputs();
+      renderClientsManager();
+      renderListsEditor();
+      populateFormSelects();
+      showToast('↺ Padrão original completo restaurado!');
+    }
+
+    // ==================== IMPORTAÇÃO E EXPORTAÇÃO FIEL (.XLSX + OOXML) ====================
+    function parseExcelTimeCell(val) {
+      if (val === null || val === undefined || val === '') return '00:00:00';
+      if (typeof val === 'number') {
+        const frac = val % 1;
+        const totalSec = Math.round(frac * 86400);
+        return secondsToTime(totalSec);
+      }
+      if (val instanceof Date) {
+        return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}:${String(val.getSeconds()).padStart(2, '0')}`;
+      }
+      return normalizeTimeFull(String(val));
+    }
+
+    function parseExcelDateCell(val) {
+      if (!val) return getTodayIso();
+      if (typeof val === 'number') {
+        const utcDays = Math.floor(val - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      }
+      if (val instanceof Date) {
+        return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+      }
+      return parseBrToIso(String(val));
+    }
+
+    function readRowsFromWorkbook(wb) {
+      const sheetName = wb.SheetNames.includes('Atendimentos') ? 'Atendimentos' : wb.SheetNames[0];
+      const ws = wb.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      if (matrix.length < 2) return [];
+
+      const headers = matrix[0].map(h => String(h).trim().toLowerCase());
+      const findCol = (keywords, fallback) => {
+        const idx = headers.findIndex(h => keywords.some(k => h.includes(k)));
+        return idx !== -1 ? idx : fallback;
+      };
+
+      const cCli = findCol(['cliente'], 0);
+      const cAna = findCol(['analista'], 1);
+      const cIni = findCol(['iniciado'], 2);
+      const cFim = findCol(['finalizado'], 3);
+      const cSrv = findCol(['serviço', 'servico'], 5);
+      const cFor = findCol(['forma'], 6);
+      const cCon = findCol(['contato'], 7);
+      const cRes = findCol(['resolvido'], 8);
+      const cPen = findCol(['pendente'], 9);
+      const cDes = findCol(['descrição', 'descricao'], 10);
+      const cDat = findCol(['data'], 11);
+
+      const imported = [];
+      for (let i = 1; i < matrix.length; i++) {
+        const row = matrix[i];
+        const cliente = String(row[cCli] || '').trim();
+        if (!cliente) continue;
+        const iniciado = parseExcelTimeCell(row[cIni]);
+        const finalizado = parseExcelTimeCell(row[cFim]);
+        const resolvido = String(row[cRes] || 'Sim').trim() === 'Não' ? 'Não' : 'Sim';
+        imported.push({
+          id: generateId(),
+          cliente,
+          analista: String(row[cAna] || appConfig.defaultAnalyst).trim(),
+          iniciado,
+          finalizado,
+          tempoTotal: secondsToTime(calcDurationSeconds(iniciado, finalizado)),
+          servico: String(row[cSrv] || '').trim(),
+          forma: String(row[cFor] || 'TopChannel').trim(),
+          contato: String(row[cCon] || 'Atendimento').trim(),
+          resolvido,
+          pendente: resolvido === 'Não' ? String(row[cPen] || 'Com cliente').trim() : '',
+          descricao: String(row[cDes] || '').trim(),
+          data: parseExcelDateCell(row[cDat])
+        });
+      }
+      return imported;
+    }
+
+    function handleImportXlsx(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const records = readRowsFromWorkbook(wb);
+          if (records.length === 0) {
+            showToast('⚠️ Nenhum atendimento válido encontrado na planilha.');
+            return;
+          }
+          const toDash = confirm(`Foram encontrados ${records.length} atendimento(s).\n\nClique em OK para lançar direto no DASHBOARD (memorizado por data) ou CANCELAR para carregar na FILA DE LANÇAMENTO.`);
+          if (toDash) {
+            let added = 0;
+            records.forEach(r => { if (upsertDashboardRecord(r)) added++; });
+            saveHistoryToStorage();
+            renderDashboard();
+            showToast(`🚀 ${added} registro(s) importado(s) diretamente para o Dashboard!`);
+          } else {
+            launchQueue = [...launchQueue, ...records];
+            saveQueueToStorage();
+            renderQueueTable();
+            showToast(`📥 ${records.length} registro(s) carregado(s) na fila de lançamento!`);
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('❌ Erro ao ler a planilha .xlsx.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function handleImportXlsxToDashboard(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const records = readRowsFromWorkbook(wb);
+          let added = 0;
+          records.forEach(r => { if (upsertDashboardRecord(r)) added++; });
+          saveHistoryToStorage();
+          renderDashboard();
+          showToast(`🚀 ${added} atendimento(s) consolidado(s) no Dashboard!`);
+        } catch (err) {
+          showToast('❌ Erro ao importar planilha para o Dashboard.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function extractListsFromXlsx(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          if (!wb.SheetNames.includes('Listas')) {
+            showToast('⚠️ Esta planilha não possui a aba "Listas".');
+            return;
+          }
+          const ws = wb.Sheets['Listas'];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          const keys = ['analistas', 'servicos', 'formas', 'contatos', 'resolvido', 'pendentes', 'clientes'];
+          keys.forEach((k, colIdx) => {
+            const vals = [];
+            for (let r = 1; r < rows.length; r++) {
+              const v = String(rows[r][colIdx] || '').trim();
+              if (v && !vals.includes(v)) vals.push(v);
+            }
+            if (vals.length > 0) appConfig.lists[k] = vals;
+          });
+          saveConfigToStorage();
+          renderClientsManager();
+          renderListsEditor();
+          populateFormSelects();
+          showToast('✅ Listas pré-definidas importadas com sucesso!');
+        } catch (err) {
+          showToast('❌ Erro ao extrair listas da planilha.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function hexToArgb(hex) {
+      return '00' + String(hex || '#1F4E78').replace('#', '').toUpperCase();
+    }
+
+    function timeToExcelFraction(hms) {
+      const sec = timeToSeconds(hms);
+      return sec !== null ? sec / 86400 : 0;
+    }
+
+    function isoDateToExcelSerial(iso) {
+      const [y, m, d] = (iso || getTodayIso()).split('-').map(Number);
+      const utc = Date.UTC(y, m - 1, d);
+      return Math.round(utc / 86400000) + 25569;
+    }
+
+    function exportXlsxFlow(preferredSource) {
+      let records = [];
+      if (preferredSource === 'queue' && launchQueue.length > 0) {
+        records = launchQueue;
+      } else if (preferredSource === 'dashboard') {
+        records = getDashboardFilteredRecords();
+      } else {
+        records = launchQueue.length > 0 ? launchQueue : getDashboardFilteredRecords();
+      }
+
+      if (records.length === 0) {
+        showToast('⚠️ Não há atendimentos para exportar. Use "Baixar Planilha Modelo em Branco" nas Configurações se desejar um template vazio.');
+        return;
+      }
+      buildAndDownloadFaithfulXlsx(records);
+    }
+
+    function downloadBlankTemplateXlsx() {
+      buildAndDownloadFaithfulXlsx([]);
+    }
+
+    async function buildAndDownloadFaithfulXlsx(records) {
+      const wb = XLSX.utils.book_new();
+      const ws = {};
+
+      const headers = [
+        'Cliente', 'Analista Responsável', 'Iniciado', 'Finalizado', 'Tempo Total',
+        'Tipo de Serviço', 'Forma de Atendimento', 'Tipo de contato', 'Resolvido',
+        'Pendente com', 'Descrição', 'Data do Atendimento'
+      ];
+
+      const thinBorder = {
+        left: { style: 'thin', color: { rgb: '00D9D9D9' } },
+        right: { style: 'thin', color: { rgb: '00D9D9D9' } },
+        top: { style: 'thin', color: { rgb: '00D9D9D9' } },
+        bottom: { style: 'thin', color: { rgb: '00D9D9D9' } }
+      };
+
+      const headerStyle = {
+        fill: { patternType: 'solid', fgColor: { rgb: hexToArgb(appConfig.headerBg) } },
+        font: { name: appConfig.fontName, sz: 11, bold: true, color: { rgb: hexToArgb(appConfig.headerFg) } },
+        alignment: { horizontal: 'center', vertical: 'center' },
+        border: thinBorder
+      };
+
+      headers.forEach((h, cIdx) => {
+        const ref = XLSX.utils.encode_cell({ r: 0, c: cIdx });
+        ws[ref] = { v: h, t: 's', s: headerStyle };
+      });
+
+      const centerCols = new Set([2, 3, 4, 7, 8, 9, 11]);
+      records.forEach((rec, idx) => {
+        const rIdx = idx + 1;
+        const excelRow = rIdx + 1;
+        const zebraFill = (appConfig.zebra && idx % 2 === 1)
+          ? { patternType: 'solid', fgColor: { rgb: '00F4F8FB' } }
+          : undefined;
+
+        const baseStyle = (colIdx, extra = {}) => ({
+          font: { name: appConfig.fontName, sz: 11, ...(extra.font || {}) },
+          alignment: {
+            horizontal: centerCols.has(colIdx) ? 'center' : 'left',
+            vertical: 'center',
+            wrapText: colIdx === 10 ? !!appConfig.wrapDesc : false
+          },
+          border: thinBorder,
+          ...(zebraFill ? { fill: zebraFill } : {}),
+          ...(extra.numFmt ? { numFmt: extra.numFmt } : {})
+        });
+
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 0 })] = { v: rec.cliente || '', t: 's', s: baseStyle(0) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 1 })] = { v: rec.analista || '', t: 's', s: baseStyle(1) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 2 })] = {
+          v: timeToExcelFraction(rec.iniciado), t: 'n', z: 'hh:mm:ss',
+          s: baseStyle(2, { numFmt: 'hh:mm:ss' })
+        };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 3 })] = {
+          v: timeToExcelFraction(rec.finalizado), t: 'n', z: 'hh:mm:ss',
+          s: baseStyle(3, { numFmt: 'hh:mm:ss' })
+        };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 4 })] = {
+          f: `IF(AND(C${excelRow}<>"",D${excelRow}<>""),D${excelRow}-C${excelRow},"")`,
+          v: timeToExcelFraction(rec.tempoTotal),
+          t: 'n',
+          z: '[h]:mm:ss',
+          s: baseStyle(4, {
+            numFmt: '[h]:mm:ss',
+            font: { color: { rgb: hexToArgb(appConfig.totalColor) } }
+          })
+        };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 5 })] = { v: rec.servico || '', t: 's', s: baseStyle(5) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 6 })] = { v: rec.forma || '', t: 's', s: baseStyle(6) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 7 })] = { v: rec.contato || '', t: 's', s: baseStyle(7) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 8 })] = { v: rec.resolvido || '', t: 's', s: baseStyle(8) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 9 })] = { v: rec.pendente || '', t: 's', s: baseStyle(9) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 10 })] = { v: rec.descricao || '', t: 's', s: baseStyle(10) };
+        ws[XLSX.utils.encode_cell({ r: rIdx, c: 11 })] = {
+          v: isoDateToExcelSerial(rec.data), t: 'n', z: 'dd/mm/yyyy',
+          s: baseStyle(11, { numFmt: 'dd/mm/yyyy' })
+        };
+      });
+
+      const lastRow = Math.max(1, records.length);
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastRow, c: 11 } });
+      ws['!cols'] = (appConfig.colWidths || DEFAULT_CONFIG.colWidths).map(wch => ({ wch }));
+      ws['!rows'] = [{ hpt: appConfig.headerHeight || 25 }];
+      for (let i = 1; i <= records.length; i++) {
+        ws['!rows'].push({ hpt: appConfig.rowHeight || 15 });
+      }
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Atendimentos');
+
+      // Aba 2: Listas (será ocultada e vinculada a DefinedNames via JSZip)
+      const listCols = [
+        { header: 'Analista Responsável', items: appConfig.lists.analistas },
+        { header: 'Tipo de Serviço', items: appConfig.lists.servicos },
+        { header: 'Forma de Atendimento', items: appConfig.lists.formas },
+        { header: 'Tipo de contato', items: appConfig.lists.contatos },
+        { header: 'Resolvido', items: appConfig.lists.resolvido },
+        { header: 'Pendente com', items: appConfig.lists.pendentes },
+        { header: 'Cliente', items: appConfig.lists.clientes || [] }
+      ];
+      const maxListLen = Math.max(...listCols.map(c => c.items.length), 1);
+      const wsListas = {};
+      listCols.forEach((col, cIdx) => {
+        wsListas[XLSX.utils.encode_cell({ r: 0, c: cIdx })] = { v: col.header, t: 's' };
+        col.items.forEach((item, rIdx) => {
+          wsListas[XLSX.utils.encode_cell({ r: rIdx + 1, c: cIdx })] = { v: item, t: 's' };
+        });
+      });
+      wsListas['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxListLen, c: 6 } });
+      XLSX.utils.book_append_sheet(wb, wsListas, 'Listas');
+
+      // Aba opcional Resumo
+      if (appConfig.includeSummary && records.length > 0) {
+        const resCount = records.filter(r => r.resolvido === 'Sim').length;
+        const pendCount = records.filter(r => r.resolvido === 'Não').length;
+        let totSec = 0;
+        records.forEach(r => totSec += calcDurationSeconds(r.iniciado, r.finalizado));
+        const wsResumo = XLSX.utils.aoa_to_sheet([
+          ['Indicador', 'Valor'],
+          ['Analista', appConfig.defaultAnalyst],
+          ['Total de Atendimentos', records.length],
+          ['Resolvidos', resCount],
+          ['Não Resolvidos', pendCount],
+          ['Tempo Total Acumulado', secondsToTime(totSec)]
+        ]);
+        wsResumo['!cols'] = [{ wch: 28 }, { wch: 24 }];
+        XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo');
+      }
+
+      const rawArray = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+      // Pós-processamento OOXML via JSZip
+      const zip = await JSZip.loadAsync(rawArray);
+
+      let wbXml = await zip.file('xl/workbook.xml').async('string');
+      wbXml = wbXml.replace('<sheet name="Listas"', '<sheet name="Listas" state="hidden"');
+
+      const clientsEndRow = Math.max(2, (appConfig.lists.clientes || []).length + 1);
+      const definedNamesXml = `<definedNames>` +
+        `<definedName name="ListaAnalistas">'Listas'!$A$2:$A$${Math.max(2, appConfig.lists.analistas.length + 1)}</definedName>` +
+        `<definedName name="ListaServicos">'Listas'!$B$2:$B$${Math.max(2, appConfig.lists.servicos.length + 1)}</definedName>` +
+        `<definedName name="ListaFormas">'Listas'!$C$2:$C$${Math.max(2, appConfig.lists.formas.length + 1)}</definedName>` +
+        `<definedName name="ListaContatos">'Listas'!$D$2:$D$${Math.max(2, appConfig.lists.contatos.length + 1)}</definedName>` +
+        `<definedName name="ListaResolvido">'Listas'!$E$2:$E$${Math.max(2, appConfig.lists.resolvido.length + 1)}</definedName>` +
+        `<definedName name="ListaPendentes">'Listas'!$F$2:$F$${Math.max(2, appConfig.lists.pendentes.length + 1)}</definedName>` +
+        `<definedName name="ListaClientes">'Listas'!$G$2:$G$${clientsEndRow}</definedName>` +
+        `</definedNames>`;
+
+      if (wbXml.includes('</sheets>')) {
+        wbXml = wbXml.replace('</sheets>', '</sheets>' + definedNamesXml);
+      }
+      if (!wbXml.includes('<calcPr')) {
+        wbXml = wbXml.replace('</workbook>', '<calcPr calcId="124519" fullCalcOnLoad="1"/></workbook>');
+      }
+      zip.file('xl/workbook.xml', wbXml);
+
+      let sheet1Xml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+      const showErr = appConfig.validationMode === 'free' ? '0' : '1';
+      const errStyleAttr = appConfig.validationMode === 'warning' ? ' errorStyle="warning"' : '';
+      const dvList = [
+        { sqref: 'A2:A500', formula: '=ListaClientes', strict: true },
+        { sqref: 'B2:B500', formula: '=ListaAnalistas', strict: false },
+        { sqref: 'F2:F500', formula: '=ListaServicos', strict: false },
+        { sqref: 'G2:G500', formula: '=ListaFormas', strict: false },
+        { sqref: 'H2:H500', formula: '=ListaContatos', strict: false },
+        { sqref: 'I2:I500', formula: '=ListaResolvido', strict: false },
+        { sqref: 'J2:J500', formula: '=ListaPendentes', strict: false }
+      ].map(d => {
+        const sErr = d.strict ? '1' : showErr;
+        const eAttr = d.strict ? '' : errStyleAttr;
+        return `<dataValidation type="list" allowBlank="1" showDropDown="0" showInputMessage="1" showErrorMessage="${sErr}"${eAttr} ` +
+          `promptTitle="Selecione uma opção" prompt="Use a seta para escolher uma opção." ` +
+          `errorTitle="Opção inválida" error="Escolha um item cadastrado na lista." sqref="${d.sqref}">` +
+          `<formula1>${d.formula}</formula1></dataValidation>`;
+      }).join('');
+
+      const dvBlock = `<dataValidations count="7">${dvList}</dataValidations>`;
+      if (sheet1Xml.includes('<pageMargins')) {
+        sheet1Xml = sheet1Xml.replace('<pageMargins', dvBlock + '<pageMargins');
+      } else {
+        sheet1Xml = sheet1Xml.replace('</worksheet>', dvBlock + '</worksheet>');
+      }
+      zip.file('xl/worksheets/sheet1.xml', sheet1Xml);
+
+      const finalBlob = await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+
+      const refDate = records.length > 0 ? records[0].data : getTodayIso();
+      const [yy, mm, dd] = refDate.split('-');
+      const analystSlug = (appConfig.defaultAnalyst || 'Rodrigo-Marinho').replace(/\s+/g, '-');
+      let fileName = (appConfig.fileNamePattern || '{Analista}-{DD.MM.AAAA}.xlsx')
+        .replace('{Analista}', analystSlug)
+        .replace('{DD.MM.AAAA}', `${dd}.${mm}.${yy}`);
+      if (!fileName.toLowerCase().endsWith('.xlsx')) fileName += '.xlsx';
+
+      const url = URL.createObjectURL(finalBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`📥 Planilha "${fileName}" exportada com listas e formatação!`);
+    }
+
+    // ==================== BACKUP E RESTAURAÇÃO JSON ====================
+    function exportFullBackupJson() {
+      const payload = {
+        version: 'v24-individual-web-clientes',
+        exportedAt: new Date().toISOString(),
+        config: appConfig,
+        launchQueue,
+        dashboardHistory
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_topsApp_v24_${getTodayIso()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 Backup completo JSON baixado!');
+    }
+
+    function importFullBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data)) {
+            data.forEach(r => upsertDashboardRecord({ ...r, id: r.id || generateId() }));
+          } else {
+            if (Array.isArray(data.launchQueue)) launchQueue = data.launchQueue;
+            if (Array.isArray(data.dashboardHistory)) dashboardHistory = data.dashboardHistory;
+            if (data.config) {
+              appConfig = {
+                ...appConfig,
+                ...data.config,
+                lists: { ...appConfig.lists, ...(data.config.lists || {}) }
+              };
+              saveConfigToStorage();
+              populateConfigInputs();
+              renderClientsManager();
+              renderListsEditor();
+              populateFormSelects();
+            }
+          }
+          saveQueueToStorage();
+          saveHistoryToStorage();
+          renderQueueTable();
+          renderDashboard();
+          showToast('📂 Backup JSON restaurado com sucesso!');
+        } catch (err) {
+          showToast('❌ Arquivo JSON inválido.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== ESCAPE HTML ====================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>

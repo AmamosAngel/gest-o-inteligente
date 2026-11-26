@@ -1,0 +1,18 @@
+SISTEMA DE GESTÃO INTELIGENTE DE ATENDIMENTOS - TOPSAPP (v24 INDIVIDUAL WEB)
+=============================================================================
+
+Atualização: Campo Cliente com 252 clientes pré-definidos (validação estrita) e
+gerenciador completo para cadastrar/remover clientes na aba Configurações.
+
+Arquivos incluídos neste pacote:
+1. index.html
+   - Aplicação Web completa e autônoma (Lançamentos, Meu Dashboard e Configurações).
+   - Armazena automaticamente os lançamentos, clientes e histórico no navegador (localStorage).
+
+2. Iniciar_Sistema_Web.bat
+   - Recomendado para Windows: dê duplo clique para iniciar um servidor local em
+     http://localhost:8080/index.html e garantir persistência permanente dos dados.
+
+3. Modelo_Atendimentos_TopSapp_v24.xlsx
+   - Planilha modelo oficial com aba "Atendimentos", aba oculta "Listas" (incluindo
+     os 252 clientes), intervalos nomeados e fórmulas dinâmicas.
